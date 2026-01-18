@@ -1,4 +1,4 @@
-import type { JointConfig, JointName, MotorId, JointsState, TargetPositions } from '@/types/robot';
+import type { JointConfig, JointName, MotorId, JointsState, TargetPositions, JointsCalibration, JointCalibration } from '@/types/robot';
 
 // Joint configurations based on the official URDF
 export const JOINT_CONFIGS: JointConfig[] = [

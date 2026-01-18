@@ -39,6 +39,18 @@ export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'er
 // Control mode
 export type ControlMode = 'readonly' | 'control';
 
+// Calibration data for a single joint
+export interface JointCalibration {
+  zeroOffset: number;       // Raw position that should be treated as zero
+  minLimit: number;         // Recorded minimum limit
+  maxLimit: number;         // Recorded maximum limit
+  deadZone: number;         // Dead zone threshold (positions within this range from zero are treated as zero)
+  isCalibrated: boolean;    // Whether this joint has been calibrated
+}
+
+// All joints calibration
+export type JointsCalibration = Record<JointName, JointCalibration>;
+
 // Robot store state
 export interface RobotState {
   // Connection
@@ -56,6 +68,11 @@ export interface RobotState {
   // Motor info
   motorCount: number;
 
+  // Calibration
+  calibration: JointsCalibration;
+  isRecording: boolean;
+  recordingType: 'min' | 'max' | null;
+
   // Actions
   setConnectionStatus: (status: ConnectionStatus) => void;
   setWsUrl: (url: string) => void;
@@ -66,4 +83,16 @@ export interface RobotState {
   setMode: (mode: ControlMode) => void;
   setMotorCount: (count: number) => void;
   resetToDefaults: () => void;
+
+  // Calibration actions
+  setZeroPosition: (joint: JointName) => void;
+  setAllZeroPositions: () => void;
+  recordMinLimit: (joint: JointName) => void;
+  recordMaxLimit: (joint: JointName) => void;
+  setDeadZone: (joint: JointName, value: number) => void;
+  resetCalibration: (joint: JointName) => void;
+  resetAllCalibration: () => void;
+  saveCalibration: () => void;
+  loadCalibration: () => void;
+  getCalibratedPosition: (joint: JointName, rawPosition: number) => number;
 }
