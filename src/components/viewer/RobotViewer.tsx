@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import { Scene } from './Scene';
 import { RobotModel } from './RobotModel';
 import { useURDFLoader } from '@/hooks/useURDFLoader';
@@ -8,15 +9,18 @@ const URDF_PATH = '/robot/so_arm101.urdf';
 
 function LoadingFallback() {
   return (
-    <mesh>
-      <boxGeometry args={[0.1, 0.1, 0.1]} />
-      <meshStandardMaterial color="orange" wireframe />
-    </mesh>
+    <Html center>
+      <div className="text-white text-sm bg-gray-800 px-4 py-2 rounded">
+        Loading robot model...
+      </div>
+    </Html>
   );
 }
 
 function RobotContent() {
   const { robot, loading, error } = useURDFLoader(URDF_PATH);
+
+  console.log('RobotContent state:', { loading, error, hasRobot: !!robot });
 
   if (loading) {
     return <LoadingFallback />;
@@ -25,15 +29,22 @@ function RobotContent() {
   if (error) {
     console.error('URDF loading error:', error);
     return (
-      <mesh>
-        <boxGeometry args={[0.1, 0.1, 0.1]} />
-        <meshStandardMaterial color="red" />
-      </mesh>
+      <Html center>
+        <div className="text-red-400 text-sm bg-gray-800 px-4 py-2 rounded">
+          Error: {error}
+        </div>
+      </Html>
     );
   }
 
   if (!robot) {
-    return null;
+    return (
+      <Html center>
+        <div className="text-yellow-400 text-sm bg-gray-800 px-4 py-2 rounded">
+          No robot loaded
+        </div>
+      </Html>
+    );
   }
 
   return <RobotModel robot={robot} />;
