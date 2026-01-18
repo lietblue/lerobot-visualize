@@ -32,13 +32,27 @@ export interface UnsubscribeRequest {
   type: 'unsubscribe';
 }
 
+// Freeup - release motor torque for manual movement
+export interface FreeupRequest {
+  type: 'freeup';
+  motor_id?: MotorId;  // Optional: specific motor, or all if not specified
+}
+
+// Lock - enable motor torque
+export interface LockRequest {
+  type: 'lock';
+  motor_id?: MotorId;  // Optional: specific motor, or all if not specified
+}
+
 export type ClientMessage =
   | ListMotorsRequest
   | GetPositionsRequest
   | SetPositionRequest
   | SetAllPositionsRequest
   | SubscribeRequest
-  | UnsubscribeRequest;
+  | UnsubscribeRequest
+  | FreeupRequest
+  | LockRequest;
 
 // ========== Server Response Messages ==========
 
@@ -72,11 +86,19 @@ export interface ErrorResponse {
   message: string;
 }
 
+// Torque status response
+export interface TorqueStatusResponse {
+  type: 'torque_status';
+  enabled: boolean;  // true = locked, false = free
+  motors?: MotorId[];  // Which motors are affected
+}
+
 export type ServerMessage =
   | MotorsListResponse
   | PositionsResponse
   | AckResponse
-  | ErrorResponse;
+  | ErrorResponse
+  | TorqueStatusResponse;
 
 // Error codes
 export const ErrorCodes = {

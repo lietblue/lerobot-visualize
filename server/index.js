@@ -1,5 +1,5 @@
-const { WebSocketServer } = require('ws');
-const RobotSimulator = require('./robotSimulator.js');
+import { WebSocketServer } from 'ws';
+import RobotSimulator from './robotSimulator.js';
 
 const PORT = process.env.PORT || 8080;
 
@@ -66,6 +66,14 @@ function handleMessage(ws, message) {
 
     case 'unsubscribe':
       handleUnsubscribe(ws);
+      break;
+
+    case 'freeup':
+      handleFreeup(ws, message);
+      break;
+
+    case 'lock':
+      handleLock(ws, message);
       break;
 
     default:
@@ -173,6 +181,34 @@ function handleUnsubscribe(ws) {
     type: 'ack',
     request_type: 'unsubscribe',
     success: true,
+  });
+}
+
+function handleFreeup(ws, message) {
+  const { motor_id } = message;
+
+  robot.setTorqueEnabled(false, motor_id);
+
+  console.log(`Freeup: ${motor_id ? `motor ${motor_id}` : 'all motors'}`);
+
+  send(ws, {
+    type: 'torque_status',
+    enabled: false,
+    motors: motor_id ? [motor_id] : [1, 2, 3, 4, 5, 6],
+  });
+}
+
+function handleLock(ws, message) {
+  const { motor_id } = message;
+
+  robot.setTorqueEnabled(true, motor_id);
+
+  console.log(`Lock: ${motor_id ? `motor ${motor_id}` : 'all motors'}`);
+
+  send(ws, {
+    type: 'torque_status',
+    enabled: true,
+    motors: motor_id ? [motor_id] : [1, 2, 3, 4, 5, 6],
   });
 }
 

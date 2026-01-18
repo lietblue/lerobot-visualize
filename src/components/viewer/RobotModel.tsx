@@ -56,6 +56,6 @@ export function RobotModel({ robot }: RobotModelProps) {
   });
 
   return (
-    <group ref={groupRef} rotation={[0, 0, 0]} position={[0, 0, 0]} />
+    <group ref={groupRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} />
   );
 }

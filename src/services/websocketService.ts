@@ -162,6 +162,22 @@ class WebSocketService {
     this.send({ type: 'unsubscribe' });
   }
 
+  // Freeup - release motor torque for manual movement
+  freeup(motorId?: MotorId): void {
+    this.send({
+      type: 'freeup',
+      motor_id: motorId,
+    });
+  }
+
+  // Lock - enable motor torque
+  lock(motorId?: MotorId): void {
+    this.send({
+      type: 'lock',
+      motor_id: motorId,
+    });
+  }
+
   isConnected(): boolean {
     return this.ws !== null && this.ws.readyState === WebSocket.OPEN;
   }

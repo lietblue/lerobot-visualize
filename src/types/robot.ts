@@ -15,7 +15,11 @@ export interface JointState {
   position: number;  // Current position in radians
   velocity: number;  // Current velocity in rad/s
   load: number;      // Current load percentage
+  torqueEnabled?: boolean;  // Whether torque is enabled (locked)
 }
+
+// Torque state for all joints
+export type TorqueState = Record<JointName, boolean>;
 
 // Joint configuration
 export interface JointConfig {
@@ -68,6 +72,9 @@ export interface RobotState {
   // Motor info
   motorCount: number;
 
+  // Torque state
+  torqueEnabled: TorqueState;
+
   // Calibration
   calibration: JointsCalibration;
   isRecording: boolean;
@@ -84,12 +91,19 @@ export interface RobotState {
   setMotorCount: (count: number) => void;
   resetToDefaults: () => void;
 
+  // Torque actions
+  setTorqueEnabled: (joint: JointName, enabled: boolean) => void;
+  setAllTorqueEnabled: (enabled: boolean) => void;
+
   // Calibration actions
   setZeroPosition: (joint: JointName) => void;
   setAllZeroPositions: () => void;
   recordMinLimit: (joint: JointName) => void;
   recordMaxLimit: (joint: JointName) => void;
+  recordAllMinLimits: () => void;
+  recordAllMaxLimits: () => void;
   setDeadZone: (joint: JointName, value: number) => void;
+  setAllDeadZones: (value: number) => void;
   resetCalibration: (joint: JointName) => void;
   resetAllCalibration: () => void;
   saveCalibration: () => void;

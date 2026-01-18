@@ -1,8 +1,14 @@
+import { useState } from 'react';
 import { ConnectionPanel } from '@/components/connection/ConnectionPanel';
 import { JointControlPanel } from '@/components/controls/JointControlPanel';
+import { CalibrationPanel } from '@/components/calibration/CalibrationPanel';
 import { RobotViewer } from '@/components/viewer/RobotViewer';
 
+type Tab = 'control' | 'calibration';
+
 function App() {
+  const [activeTab, setActiveTab] = useState<Tab>('control');
+
   return (
     <div className="w-full h-full bg-gray-900 flex">
       {/* Left sidebar - Control panels */}
@@ -16,8 +22,36 @@ function App() {
         {/* Connection panel */}
         <ConnectionPanel />
 
-        {/* Joint control panel */}
-        <JointControlPanel />
+        {/* Tab switcher */}
+        <div className="flex bg-gray-700 rounded-lg p-1">
+          <button
+            onClick={() => setActiveTab('control')}
+            className={`flex-1 py-2 text-sm rounded transition-colors ${
+              activeTab === 'control'
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-300 hover:text-white'
+            }`}
+          >
+            Control
+          </button>
+          <button
+            onClick={() => setActiveTab('calibration')}
+            className={`flex-1 py-2 text-sm rounded transition-colors ${
+              activeTab === 'calibration'
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-300 hover:text-white'
+            }`}
+          >
+            Calibration
+          </button>
+        </div>
+
+        {/* Tab content */}
+        {activeTab === 'control' ? (
+          <JointControlPanel />
+        ) : (
+          <CalibrationPanel />
+        )}
       </div>
 
       {/* Right side - 3D Viewer */}

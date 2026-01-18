@@ -1,4 +1,4 @@
-import type { JointConfig, JointName, MotorId, JointsState, TargetPositions, JointsCalibration, JointCalibration } from '@/types/robot';
+import type { JointConfig, JointName, MotorId, JointsState, TargetPositions, JointsCalibration, JointCalibration, TorqueState } from '@/types/robot';
 
 // Joint configurations based on the official URDF
 export const JOINT_CONFIGS: JointConfig[] = [
@@ -107,3 +107,35 @@ export const DEFAULT_WS_URL = 'ws://localhost:8080';
 
 // Update interval for subscription (ms)
 export const DEFAULT_UPDATE_INTERVAL = 50;
+
+// Default calibration for a single joint
+export const DEFAULT_JOINT_CALIBRATION: JointCalibration = {
+  zeroOffset: 0,
+  minLimit: 0,
+  maxLimit: 0,
+  deadZone: 0.01,  // ~0.57 degrees
+  isCalibrated: false,
+};
+
+// Default calibration for all joints
+export const DEFAULT_CALIBRATION: JointsCalibration = {
+  shoulder_pan: { ...DEFAULT_JOINT_CALIBRATION },
+  shoulder_lift: { ...DEFAULT_JOINT_CALIBRATION },
+  elbow_flex: { ...DEFAULT_JOINT_CALIBRATION },
+  wrist_flex: { ...DEFAULT_JOINT_CALIBRATION },
+  wrist_roll: { ...DEFAULT_JOINT_CALIBRATION },
+  gripper: { ...DEFAULT_JOINT_CALIBRATION },
+};
+
+// LocalStorage key for calibration data
+export const CALIBRATION_STORAGE_KEY = 'so_arm101_calibration';
+
+// Default torque state (all locked)
+export const DEFAULT_TORQUE_STATE: TorqueState = {
+  shoulder_pan: true,
+  shoulder_lift: true,
+  elbow_flex: true,
+  wrist_flex: true,
+  wrist_roll: true,
+  gripper: true,
+};

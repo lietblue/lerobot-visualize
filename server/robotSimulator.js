@@ -35,6 +35,16 @@ class RobotSimulator {
     // Target positions (for smooth movement simulation)
     this.targets = { ...this.positions };
 
+    // Torque enabled state for each motor (true = locked, false = free)
+    this.torqueEnabled = {
+      shoulder_pan: true,
+      shoulder_lift: true,
+      elbow_flex: true,
+      wrist_flex: true,
+      wrist_roll: true,
+      gripper: true,
+    };
+
     // Movement speed (rad/s)
     this.speed = 1.0;
 
@@ -59,20 +69,35 @@ class RobotSimulator {
     }
   }
 
-  // Smoothly move positions toward targets
+  // Smoothly move positions toward targets (or simulate drift when free)
   updatePositions(dt) {
     const maxMove = this.speed * dt;
 
     for (const joint of Object.keys(this.positions)) {
-      const current = this.positions[joint];
-      const target = this.targets[joint];
-      const diff = target - current;
+      if (this.torqueEnabled[joint]) {
+        // Torque enabled: move toward target
+        const current = this.positions[joint];
+        const target = this.targets[joint];
+        const diff = target - current;
 
-      if (Math.abs(diff) < 0.001) {
-        this.positions[joint] = target;
+        if (Math.abs(diff) < 0.001) {
+          this.positions[joint] = target;
+        } else {
+          const move = Math.sign(diff) * Math.min(Math.abs(diff), maxMove);
+          this.positions[joint] = current + move;
+        }
       } else {
-        const move = Math.sign(diff) * Math.min(Math.abs(diff), maxMove);
-        this.positions[joint] = current + move;
+        // Torque disabled: simulate small random drift (manual movement simulation)
+        const config = JOINT_CONFIGS.find(c => c.name === joint);
+        const drift = (Math.random() - 0.5) * 0.02; // Small random drift
+        let newPos = this.positions[joint] + drift;
+
+        // Clamp to limits
+        newPos = Math.max(config.lowerLimit, Math.min(config.upperLimit, newPos));
+        this.positions[joint] = newPos;
+
+        // Update target to match current position when free
+        this.targets[joint] = newPos;
       }
     }
   }
@@ -83,12 +108,14 @@ class RobotSimulator {
     for (const config of JOINT_CONFIGS) {
       const pos = this.positions[config.name];
       const target = this.targets[config.name];
-      const velocity = Math.abs(target - pos) > 0.001 ? this.speed * Math.sign(target - pos) : 0;
+      const isFree = !this.torqueEnabled[config.name];
+      const velocity = isFree ? 0 : (Math.abs(target - pos) > 0.001 ? this.speed * Math.sign(target - pos) : 0);
 
       joints[config.name] = {
         position: parseFloat(pos.toFixed(4)),
         velocity: parseFloat(velocity.toFixed(4)),
-        load: Math.abs(velocity) > 0 ? 10 + Math.random() * 20 : Math.random() * 5,
+        load: isFree ? 0 : (Math.abs(velocity) > 0 ? 10 + Math.random() * 20 : Math.random() * 5),
+        torqueEnabled: this.torqueEnabled[config.name],
       };
     }
     return joints;
@@ -99,6 +126,11 @@ class RobotSimulator {
     const jointName = MOTOR_TO_JOINT[motorId];
     if (!jointName) {
       return { success: false, error: `Invalid motor ID: ${motorId}` };
+    }
+
+    // Can't set position if torque is disabled
+    if (!this.torqueEnabled[jointName]) {
+      return { success: false, error: `Motor ${motorId} torque is disabled (free mode)` };
     }
 
     const config = JOINT_CONFIGS.find(c => c.motorId === motorId);
@@ -120,6 +152,9 @@ class RobotSimulator {
       const config = JOINT_CONFIGS.find(c => c.name === joint);
       if (!config) continue;
 
+      // Skip joints with torque disabled
+      if (!this.torqueEnabled[joint]) continue;
+
       if (position < config.lowerLimit || position > config.upperLimit) {
         return {
           success: false,
@@ -129,12 +164,40 @@ class RobotSimulator {
     }
 
     for (const [joint, position] of Object.entries(positions)) {
-      if (this.targets[joint] !== undefined) {
+      if (this.targets[joint] !== undefined && this.torqueEnabled[joint]) {
         this.targets[joint] = position;
       }
     }
     this.speed = speed;
     return { success: true };
+  }
+
+  // Set torque enabled/disabled for motor(s)
+  setTorqueEnabled(enabled, motorId = null) {
+    if (motorId) {
+      // Single motor
+      const jointName = MOTOR_TO_JOINT[motorId];
+      if (jointName) {
+        this.torqueEnabled[jointName] = enabled;
+        if (enabled) {
+          // When re-enabling torque, set target to current position
+          this.targets[jointName] = this.positions[jointName];
+        }
+      }
+    } else {
+      // All motors
+      for (const joint of Object.keys(this.torqueEnabled)) {
+        this.torqueEnabled[joint] = enabled;
+        if (enabled) {
+          this.targets[joint] = this.positions[joint];
+        }
+      }
+    }
+  }
+
+  // Get torque status
+  getTorqueStatus() {
+    return { ...this.torqueEnabled };
   }
 
   // Get motors list
@@ -143,8 +206,9 @@ class RobotSimulator {
       id: config.motorId,
       name: `Motor ${config.motorId}`,
       joint: config.name,
+      torqueEnabled: this.torqueEnabled[config.name],
     }));
   }
 }
 
-module.exports = RobotSimulator;
+export default RobotSimulator;
