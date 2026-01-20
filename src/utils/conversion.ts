@@ -27,3 +27,40 @@ export function formatDegrees(rad: number): string {
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
+
+// ========== Servo Unit Conversion ==========
+// Raw servo units: 0-4095 (12-bit)
+// Center position: 2048 = 0 radians
+
+export const SERVO_CENTER = 2048;
+export const SERVO_RANGE = 4096;
+
+/**
+ * Convert radians to raw servo units (0-4095)
+ * Center (2048) = 0 radians
+ */
+export function radiansToServoUnits(radians: number): number {
+  return Math.round(radians * (SERVO_RANGE / (2 * Math.PI))) + SERVO_CENTER;
+}
+
+/**
+ * Convert raw servo units (0-4095) to radians
+ * Center (2048) = 0 radians
+ */
+export function servoUnitsToRadians(units: number): number {
+  return (units - SERVO_CENTER) * (2 * Math.PI) / SERVO_RANGE;
+}
+
+/**
+ * Clamp raw servo units to valid range
+ */
+export function clampServoUnits(units: number, min: number = 0, max: number = 4095): number {
+  return Math.min(Math.max(units, min), max);
+}
+
+/**
+ * Format raw servo units for display
+ */
+export function formatServoUnits(units: number): string {
+  return Math.round(units).toString();
+}

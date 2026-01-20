@@ -1,19 +1,19 @@
 import { useEffect, useCallback } from 'react';
-import { wsService } from '@/services/websocketService';
+import { wsService, ServerMessage } from '@/services/websocketService';
 import { useRobotStore } from '@/stores/robotStore';
-import type { ServerMessage } from '@/types/websocket';
-import type { JointName, TargetPositions, MotorId } from '@/types/robot';
+import type { JointName, JointsState, TargetPositions, MotorId } from '@/types/robot';
+import type { TelemetryServosData, TorqueAckData, ErrorData } from '@/types/websocket';
 import { MOTOR_TO_JOINT } from '@/constants/robot';
+import { servoUnitsToRadians } from '@/utils/conversion';
 
 export function useWebSocket() {
   const {
     connectionStatus,
     wsUrl,
-    mode,
     setConnectionStatus,
     setErrorMessage,
     updateJoints,
-    setMotorCount,
+    updateRawPositions,
     setTorqueEnabled,
     setAllTorqueEnabled,
   } = useRobotStore();
@@ -21,42 +21,75 @@ export function useWebSocket() {
   // Handle incoming messages
   useEffect(() => {
     const handleMessage = (message: ServerMessage) => {
-      switch (message.type) {
-        case 'motors_list':
-          setMotorCount(message.count);
-          break;
+      const { type, data } = message;
 
-        case 'positions':
-          updateJoints(message.joints);
-          // Update torque state from joint data
-          Object.entries(message.joints).forEach(([jointName, jointState]) => {
-            if (jointState.torqueEnabled !== undefined) {
-              setTorqueEnabled(jointName as JointName, jointState.torqueEnabled);
+      // Handle telemetry:servos - position updates
+      if (type === 'telemetry:servos') {
+        const telemetry = data as TelemetryServosData;
+        console.log('[useWebSocket] Received telemetry:servos:', telemetry);
+
+        const joints: JointsState = {} as JointsState;
+        const rawPositions: Record<number, number> = {};
+
+        telemetry.joints.forEach((joint) => {
+          const jointName = MOTOR_TO_JOINT[joint.id as MotorId];
+          if (jointName) {
+            const radians = servoUnitsToRadians(joint.pos);
+            console.log(`[useWebSocket] Motor ${joint.id} (${jointName}): raw=${joint.pos} -> radians=${radians.toFixed(4)}`);
+            joints[jointName] = {
+              position: radians,
+              velocity: joint.speed,
+              load: joint.load,
+            };
+          }
+          // Store raw positions for calibration
+          rawPositions[joint.id] = joint.pos;
+        });
+
+        console.log('[useWebSocket] Updating joints state:', joints);
+        updateJoints(joints);
+        updateRawPositions(rawPositions);
+        return;
+      }
+
+      // Handle torque acks
+      if (type.startsWith('servo:torque:') && type.endsWith(':ack')) {
+        const torqueData = data as TorqueAckData;
+        if (torqueData.id !== undefined) {
+          const jointName = MOTOR_TO_JOINT[torqueData.id as MotorId];
+          if (jointName) {
+            setTorqueEnabled(jointName, torqueData.enabled);
+          }
+        }
+        return;
+      }
+
+      if (type.startsWith('servos:torque:') && type.endsWith(':ack')) {
+        const torqueData = data as TorqueAckData;
+        if (torqueData.ids) {
+          torqueData.ids.forEach((id) => {
+            const jointName = MOTOR_TO_JOINT[id as MotorId];
+            if (jointName) {
+              setTorqueEnabled(jointName, torqueData.enabled);
             }
           });
-          break;
+        } else {
+          setAllTorqueEnabled(torqueData.enabled);
+        }
+        return;
+      }
 
-        case 'torque_status':
-          // Handle torque status response
-          if (message.motors) {
-            message.motors.forEach((motorId) => {
-              const jointName = MOTOR_TO_JOINT[motorId as MotorId];
-              if (jointName) {
-                setTorqueEnabled(jointName, message.enabled);
-              }
-            });
-          } else {
-            setAllTorqueEnabled(message.enabled);
-          }
-          break;
+      // Handle servo:move:ack - position command acknowledgment
+      if (type === 'servo:move:ack') {
+        // Acknowledgment received, no action needed
+        return;
+      }
 
-        case 'error':
-          setErrorMessage(message.message);
-          break;
-
-        case 'ack':
-          // Acknowledgment received
-          break;
+      // Handle error
+      if (type === 'error') {
+        const errorData = data as ErrorData;
+        setErrorMessage(errorData.message);
+        return;
       }
     };
 
@@ -65,17 +98,17 @@ export function useWebSocket() {
     return () => {
       wsService.removeMessageHandler(handleMessage);
     };
-  }, [setMotorCount, updateJoints, setErrorMessage, setTorqueEnabled, setAllTorqueEnabled]);
+  }, [updateJoints, updateRawPositions, setErrorMessage, setTorqueEnabled, setAllTorqueEnabled]);
 
   // Set up connection callbacks
   useEffect(() => {
     wsService.onConnectionChange = (status) => {
       setConnectionStatus(status);
 
-      // When connected, request motor list and subscribe
+      // When connected, telemetry auto-broadcasts - no need to subscribe
       if (status === 'connected') {
-        wsService.listMotors();
-        wsService.subscribe();
+        // Telemetry auto-broadcasts in Rust protocol
+        wsService.subscribe(); // No-op but kept for compatibility
       }
     };
 
@@ -102,17 +135,22 @@ export function useWebSocket() {
 
   // Set joint position
   const setJointPosition = useCallback((joint: JointName, position: number) => {
-    if (mode === 'control') {
-      wsService.setJointPosition(joint, position);
+    // Access mode and speed directly from store to avoid stale closure
+    const { mode: currentMode, servoSpeed } = useRobotStore.getState();
+    console.log(`[useWebSocket] setJointPosition called: joint=${joint}, position=${position}, mode=${currentMode}, speed=${servoSpeed}`);
+    if (currentMode === 'control') {
+      wsService.setJointPosition(joint, position, servoSpeed);
     }
-  }, [mode]);
+  }, []);
 
   // Set all positions
   const setAllPositions = useCallback((positions: TargetPositions) => {
-    if (mode === 'control') {
-      wsService.setAllPositions(positions);
+    // Access mode and speed directly from store to avoid stale closure
+    const { mode: currentMode, servoSpeed } = useRobotStore.getState();
+    if (currentMode === 'control') {
+      wsService.setAllPositions(positions, servoSpeed);
     }
-  }, [mode]);
+  }, []);
 
   // Freeup motor(s) - disable torque for manual movement
   const freeup = useCallback((motorId?: MotorId) => {

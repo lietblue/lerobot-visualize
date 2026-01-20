@@ -4,6 +4,7 @@ import { useWebSocket } from '@/hooks/useWebSocket';
 import { JOINT_CONFIGS } from '@/constants/robot';
 import { ModeSwitch } from './ModeSwitch';
 import { JointSlider } from './JointSlider';
+import { SpeedSlider } from './SpeedSlider';
 import type { JointName } from '@/types/robot';
 
 export function JointControlPanel() {
@@ -45,6 +46,9 @@ export function JointControlPanel() {
           </span>
         )}
       </div>
+
+      {/* Speed slider */}
+      <SpeedSlider />
 
       {/* Joint sliders */}
       <div className="space-y-4">

@@ -9,13 +9,53 @@ const wss = new WebSocketServer({ port: PORT });
 // Create robot simulator instance
 const robot = new RobotSimulator();
 
-// Track subscribed clients
-const subscribers = new Map();
+// Track all connected clients for telemetry broadcast
+const clients = new Set();
 
-console.log(`SO-ARM101 WebSocket Server started on port ${PORT}`);
+// Telemetry broadcast interval (100ms = 10Hz)
+const TELEMETRY_INTERVAL = 100;
+let telemetryInterval = null;
+
+console.log(`SO-ARM101 WebSocket Server (Rust Protocol) started on port ${PORT}`);
+
+// Start telemetry broadcast
+function startTelemetryBroadcast() {
+  if (telemetryInterval) return;
+
+  telemetryInterval = setInterval(() => {
+    if (clients.size === 0) return;
+
+    const telemetry = robot.getTelemetry();
+    const message = JSON.stringify({
+      type: 'telemetry:servos',
+      data: telemetry,
+    });
+
+    clients.forEach((ws) => {
+      if (ws.readyState === ws.OPEN) {
+        ws.send(message);
+      }
+    });
+  }, TELEMETRY_INTERVAL);
+
+  console.log(`Telemetry broadcast started (${TELEMETRY_INTERVAL}ms interval)`);
+}
+
+// Stop telemetry broadcast when no clients
+function stopTelemetryBroadcast() {
+  if (telemetryInterval && clients.size === 0) {
+    clearInterval(telemetryInterval);
+    telemetryInterval = null;
+    console.log('Telemetry broadcast stopped (no clients)');
+  }
+}
 
 wss.on('connection', (ws) => {
   console.log('Client connected');
+  clients.add(ws);
+
+  // Start telemetry broadcast when first client connects
+  startTelemetryBroadcast();
 
   ws.on('message', (data) => {
     try {
@@ -28,11 +68,8 @@ wss.on('connection', (ws) => {
 
   ws.on('close', () => {
     console.log('Client disconnected');
-    // Clean up subscription
-    if (subscribers.has(ws)) {
-      clearInterval(subscribers.get(ws));
-      subscribers.delete(ws);
-    }
+    clients.delete(ws);
+    stopTelemetryBroadcast();
   });
 
   ws.on('error', (error) => {
@@ -41,174 +78,139 @@ wss.on('connection', (ws) => {
 });
 
 function handleMessage(ws, message) {
-  console.log('Received:', message.type);
+  const { type, data } = message;
+  console.log('Received:', type, data);
 
-  switch (message.type) {
-    case 'list_motors':
-      handleListMotors(ws);
+  switch (type) {
+    case 'servo:move':
+      handleServoMove(ws, data);
       break;
 
-    case 'get_positions':
-      handleGetPositions(ws);
+    case 'servo:torque:enable':
+      handleServoTorqueEnable(ws, data);
       break;
 
-    case 'set_position':
-      handleSetPosition(ws, message);
+    case 'servo:torque:disable':
+      handleServoTorqueDisable(ws, data);
       break;
 
-    case 'set_all_positions':
-      handleSetAllPositions(ws, message);
+    case 'servos:torque:enable':
+      handleServosTorqueEnable(ws, data);
       break;
 
-    case 'subscribe':
-      handleSubscribe(ws, message);
-      break;
-
-    case 'unsubscribe':
-      handleUnsubscribe(ws);
-      break;
-
-    case 'freeup':
-      handleFreeup(ws, message);
-      break;
-
-    case 'lock':
-      handleLock(ws, message);
+    case 'servos:torque:disable':
+      handleServosTorqueDisable(ws, data);
       break;
 
     default:
-      sendError(ws, 1001, `Unknown message type: ${message.type}`);
+      sendError(ws, 1001, `Unknown message type: ${type}`);
   }
 }
 
-function handleListMotors(ws) {
-  const motors = robot.getMotorsList();
-  send(ws, {
-    type: 'motors_list',
-    count: motors.length,
-    motors: motors,
-  });
-}
+function handleServoMove(ws, data) {
+  const { id, pos, delta, speed, clamp } = data;
 
-function handleGetPositions(ws) {
-  send(ws, {
-    type: 'positions',
-    timestamp: Date.now(),
-    joints: robot.getJointsState(),
-  });
-}
-
-function handleSetPosition(ws, message) {
-  const { motor_id, position, speed } = message;
-
-  if (motor_id === undefined || position === undefined) {
-    sendError(ws, 1003, 'Missing required field: motor_id or position');
+  if (id === undefined) {
+    sendError(ws, 1003, 'Missing required field: id');
     return;
   }
 
-  const result = robot.setMotorPosition(motor_id, position, speed || 1.0);
+  const result = robot.setServoPosition(id, pos, delta, speed, clamp);
 
-  if (result.success) {
-    send(ws, {
-      type: 'ack',
-      request_type: 'set_position',
-      success: true,
-    });
-  } else {
-    sendError(ws, 2002, result.error);
-  }
+  send(ws, {
+    type: 'servo:move:ack',
+    data: {
+      id,
+      pos: result.pos,
+      speed: result.speed,
+      requested: pos ?? delta,
+      clamped: result.clamped,
+      clamp: result.clamp,
+    },
+  });
 }
 
-function handleSetAllPositions(ws, message) {
-  const { positions, speed } = message;
+function handleServoTorqueEnable(ws, data) {
+  const { id } = data;
 
-  if (!positions) {
-    sendError(ws, 1003, 'Missing required field: positions');
+  if (id === undefined) {
+    sendError(ws, 1003, 'Missing required field: id');
     return;
   }
 
-  const result = robot.setAllPositions(positions, speed || 1.0);
-
-  if (result.success) {
-    send(ws, {
-      type: 'ack',
-      request_type: 'set_all_positions',
-      success: true,
-    });
-  } else {
-    sendError(ws, 2002, result.error);
-  }
-}
-
-function handleSubscribe(ws, message) {
-  const interval = message.interval || 50;
-
-  // Clear existing subscription if any
-  if (subscribers.has(ws)) {
-    clearInterval(subscribers.get(ws));
-  }
-
-  // Set up new subscription
-  const intervalId = setInterval(() => {
-    if (ws.readyState === ws.OPEN) {
-      send(ws, {
-        type: 'positions',
-        timestamp: Date.now(),
-        joints: robot.getJointsState(),
-      });
-    }
-  }, interval);
-
-  subscribers.set(ws, intervalId);
+  robot.setTorqueEnabled(true, id);
+  console.log(`Torque enabled for motor ${id}`);
 
   send(ws, {
-    type: 'ack',
-    request_type: 'subscribe',
-    success: true,
-  });
-
-  console.log(`Client subscribed with ${interval}ms interval`);
-}
-
-function handleUnsubscribe(ws) {
-  if (subscribers.has(ws)) {
-    clearInterval(subscribers.get(ws));
-    subscribers.delete(ws);
-    console.log('Client unsubscribed');
-  }
-
-  send(ws, {
-    type: 'ack',
-    request_type: 'unsubscribe',
-    success: true,
+    type: 'servo:torque:enable:ack',
+    data: {
+      id,
+      enabled: true,
+      ok: true,
+    },
   });
 }
 
-function handleFreeup(ws, message) {
-  const { motor_id } = message;
+function handleServoTorqueDisable(ws, data) {
+  const { id } = data;
 
-  robot.setTorqueEnabled(false, motor_id);
+  if (id === undefined) {
+    sendError(ws, 1003, 'Missing required field: id');
+    return;
+  }
 
-  console.log(`Freeup: ${motor_id ? `motor ${motor_id}` : 'all motors'}`);
+  robot.setTorqueEnabled(false, id);
+  console.log(`Torque disabled for motor ${id}`);
 
   send(ws, {
-    type: 'torque_status',
-    enabled: false,
-    motors: motor_id ? [motor_id] : [1, 2, 3, 4, 5, 6],
+    type: 'servo:torque:disable:ack',
+    data: {
+      id,
+      enabled: false,
+      ok: true,
+    },
   });
 }
 
-function handleLock(ws, message) {
-  const { motor_id } = message;
+function handleServosTorqueEnable(ws, data) {
+  const { ids } = data;
 
-  robot.setTorqueEnabled(true, motor_id);
+  if (!ids || !Array.isArray(ids)) {
+    sendError(ws, 1003, 'Missing required field: ids');
+    return;
+  }
 
-  console.log(`Lock: ${motor_id ? `motor ${motor_id}` : 'all motors'}`);
+  ids.forEach((id) => robot.setTorqueEnabled(true, id));
+  console.log(`Torque enabled for motors: ${ids.join(', ')}`);
 
   send(ws, {
-    type: 'torque_status',
-    enabled: true,
-    motors: motor_id ? [motor_id] : [1, 2, 3, 4, 5, 6],
+    type: 'servos:torque:enable:ack',
+    data: {
+      ids,
+      enabled: true,
+      ok: true,
+    },
+  });
+}
+
+function handleServosTorqueDisable(ws, data) {
+  const { ids } = data;
+
+  if (!ids || !Array.isArray(ids)) {
+    sendError(ws, 1003, 'Missing required field: ids');
+    return;
+  }
+
+  ids.forEach((id) => robot.setTorqueEnabled(false, id));
+  console.log(`Torque disabled for motors: ${ids.join(', ')}`);
+
+  send(ws, {
+    type: 'servos:torque:disable:ack',
+    data: {
+      ids,
+      enabled: false,
+      ok: true,
+    },
   });
 }
 
@@ -221,14 +223,19 @@ function send(ws, message) {
 function sendError(ws, code, message) {
   send(ws, {
     type: 'error',
-    code: code,
-    message: message,
+    data: {
+      code,
+      message,
+    },
   });
 }
 
 // Handle process termination
 process.on('SIGINT', () => {
   console.log('\nShutting down server...');
+  if (telemetryInterval) {
+    clearInterval(telemetryInterval);
+  }
   robot.stopUpdateLoop();
   wss.close(() => {
     console.log('Server closed');

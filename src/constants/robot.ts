@@ -1,4 +1,12 @@
-import type { JointConfig, JointName, MotorId, JointsState, TargetPositions, JointsCalibration, JointCalibration, TorqueState } from '@/types/robot';
+import type { JointConfig, JointName, MotorId, JointsState, TargetPositions, JointCalibration, TorqueState, CalibrationProfile, CalibrationStore } from '@/types/robot';
+import { JOINT_NAMES } from '@/types/robot';
+
+// ========== Servo Unit Constants ==========
+// Raw servo units: 0-4095 (12-bit)
+export const SERVO_CENTER = 2048;
+export const SERVO_RANGE = 4096;
+export const SERVO_MIN = 0;
+export const SERVO_MAX = 4095;
 
 // Joint configurations based on the official URDF
 export const JOINT_CONFIGS: JointConfig[] = [
@@ -108,27 +116,55 @@ export const DEFAULT_WS_URL = 'ws://localhost:8080';
 // Update interval for subscription (ms)
 export const DEFAULT_UPDATE_INTERVAL = 50;
 
-// Default calibration for a single joint
+// Default calibration for a single joint (now includes direction)
 export const DEFAULT_JOINT_CALIBRATION: JointCalibration = {
-  zeroOffset: 0,
-  minLimit: 0,
-  maxLimit: 0,
-  deadZone: 0.01,  // ~0.57 degrees
+  zeroOffset: SERVO_CENTER,  // Center position (2048)
+  minLimit: SERVO_MIN,
+  maxLimit: SERVO_MAX,
+  deadZone: 10,              // ~0.6 degrees in raw units
+  direction: 1,
   isCalibrated: false,
 };
 
-// Default calibration for all joints
-export const DEFAULT_CALIBRATION: JointsCalibration = {
-  shoulder_pan: { ...DEFAULT_JOINT_CALIBRATION },
-  shoulder_lift: { ...DEFAULT_JOINT_CALIBRATION },
-  elbow_flex: { ...DEFAULT_JOINT_CALIBRATION },
-  wrist_flex: { ...DEFAULT_JOINT_CALIBRATION },
-  wrist_roll: { ...DEFAULT_JOINT_CALIBRATION },
-  gripper: { ...DEFAULT_JOINT_CALIBRATION },
+// Default motor mapping (standard SO-ARM101 configuration)
+export const DEFAULT_MOTOR_MAPPING: Record<number, JointName> = {
+  1: 'shoulder_pan',
+  2: 'shoulder_lift',
+  3: 'elbow_flex',
+  4: 'wrist_flex',
+  5: 'wrist_roll',
+  6: 'gripper',
 };
 
-// LocalStorage key for calibration data
-export const CALIBRATION_STORAGE_KEY = 'so_arm101_calibration';
+// Create default joint calibration for all joints
+function createDefaultJointsCalibration(): Record<JointName, JointCalibration> {
+  const joints: Record<string, JointCalibration> = {};
+  for (const name of JOINT_NAMES) {
+    joints[name] = { ...DEFAULT_JOINT_CALIBRATION };
+  }
+  return joints as Record<JointName, JointCalibration>;
+}
+
+// Create a default calibration profile
+export function createDefaultProfile(name: string = 'default'): CalibrationProfile {
+  const now = Date.now();
+  return {
+    name,
+    createdAt: now,
+    updatedAt: now,
+    motorMapping: { ...DEFAULT_MOTOR_MAPPING },
+    joints: createDefaultJointsCalibration(),
+  };
+}
+
+// Default calibration store with one default profile
+export const DEFAULT_CALIBRATION_STORE: CalibrationStore = {
+  profiles: [createDefaultProfile('default')],
+  activeProfileName: 'default',
+};
+
+// LocalStorage key for calibration profiles
+export const CALIBRATION_STORAGE_KEY = 'so_arm101_calibration_profiles';
 
 // Default torque state (all locked)
 export const DEFAULT_TORQUE_STATE: TorqueState = {

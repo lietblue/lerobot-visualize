@@ -1,104 +1,102 @@
-import type { JointsState, MotorId } from './robot';
+import type { MotorId } from './robot';
 
-// ========== Client Request Messages ==========
+// ========== Rust Protocol (lerobot-rc) ==========
 
-export interface ListMotorsRequest {
-  type: 'list_motors';
+// Base message format for Rust protocol
+export interface ProtocolMessage<T = unknown> {
+  type: string;
+  data: T;
 }
 
-export interface GetPositionsRequest {
-  type: 'get_positions';
+// servo:move request data
+export interface ServoMoveData {
+  id: number;
+  pos?: number;      // Target position (raw units 0-4095)
+  delta?: number;    // Relative movement
+  speed?: number;    // Movement speed
+  clamp?: {          // Optional position clamp
+    min?: number;
+    max?: number;
+  };
 }
 
-export interface SetPositionRequest {
-  type: 'set_position';
-  motor_id: MotorId;
-  position: number;
-  speed?: number;
+// servo:move:ack response data
+export interface ServoMoveAckData {
+  id: number;
+  pos: number;       // Final position
+  speed: number;
+  requested?: number;
+  clamped?: boolean;
+  clamp?: {
+    min: number;
+    max: number;
+  };
 }
 
-export interface SetAllPositionsRequest {
-  type: 'set_all_positions';
-  positions: Record<string, number>;
-  speed?: number;
+// telemetry:servos data
+export interface TelemetryJoint {
+  id: number;
+  pos: number;       // Position in raw units (0-4095)
+  speed: number;
+  load: number;
+  current: number;
+  move: number;
+  voltage: number;
+  temp: number;
 }
 
-export interface SubscribeRequest {
-  type: 'subscribe';
-  interval?: number;  // Update interval in milliseconds
+export interface TelemetryServosData {
+  ts: number;        // Timestamp
+  joints: TelemetryJoint[];
 }
 
-export interface UnsubscribeRequest {
-  type: 'unsubscribe';
+// servo:torque:enable/disable request data
+export interface ServoTorqueData {
+  id: number;
 }
 
-// Freeup - release motor torque for manual movement
-export interface FreeupRequest {
-  type: 'freeup';
-  motor_id?: MotorId;  // Optional: specific motor, or all if not specified
+// servos:torque:enable/disable request data (multiple servos)
+export interface ServosTorqueData {
+  ids: number[];
 }
 
-// Lock - enable motor torque
-export interface LockRequest {
-  type: 'lock';
-  motor_id?: MotorId;  // Optional: specific motor, or all if not specified
+// servo:torque:*:ack response data
+export interface TorqueAckData {
+  id?: number;
+  ids?: number[];
+  enabled: boolean;
+  ok: boolean;
 }
 
-export type ClientMessage =
-  | ListMotorsRequest
-  | GetPositionsRequest
-  | SetPositionRequest
-  | SetAllPositionsRequest
-  | SubscribeRequest
-  | UnsubscribeRequest
-  | FreeupRequest
-  | LockRequest;
+// Error response data
+export interface ErrorData {
+  code: number;
+  message: string;
+}
 
-// ========== Server Response Messages ==========
+// ========== Rust Protocol Message Types ==========
 
+// Client messages (requests)
+export type RustClientMessage =
+  | ProtocolMessage<ServoMoveData>      // type: "servo:move"
+  | ProtocolMessage<ServoTorqueData>    // type: "servo:torque:enable" | "servo:torque:disable"
+  | ProtocolMessage<ServosTorqueData>;  // type: "servos:torque:enable" | "servos:torque:disable"
+
+// Server messages (responses)
+export type RustServerMessage =
+  | ProtocolMessage<ServoMoveAckData>   // type: "servo:move:ack"
+  | ProtocolMessage<TelemetryServosData>// type: "telemetry:servos"
+  | ProtocolMessage<TorqueAckData>      // type: "servo:torque:enable:ack" | etc.
+  | ProtocolMessage<ErrorData>;         // type: "error"
+
+// ========== Legacy Protocol (for reference, now removed) ==========
+
+// Motor info for motors list
 export interface MotorInfo {
   id: MotorId;
   name: string;
   joint: string;
 }
-
-export interface MotorsListResponse {
-  type: 'motors_list';
-  count: number;
-  motors: MotorInfo[];
-}
-
-export interface PositionsResponse {
-  type: 'positions';
-  timestamp: number;
-  joints: JointsState;
-}
-
-export interface AckResponse {
-  type: 'ack';
-  request_type: string;
-  success: boolean;
-}
-
-export interface ErrorResponse {
-  type: 'error';
-  code: number;
-  message: string;
-}
-
-// Torque status response
-export interface TorqueStatusResponse {
-  type: 'torque_status';
-  enabled: boolean;  // true = locked, false = free
-  motors?: MotorId[];  // Which motors are affected
-}
-
-export type ServerMessage =
-  | MotorsListResponse
-  | PositionsResponse
-  | AckResponse
-  | ErrorResponse
-  | TorqueStatusResponse;
 
 // Error codes
 export const ErrorCodes = {

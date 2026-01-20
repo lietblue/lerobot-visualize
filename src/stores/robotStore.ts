@@ -1,18 +1,23 @@
 import { create } from 'zustand';
-import type { RobotState, JointName, JointsState, TargetPositions, ConnectionStatus, ControlMode, JointsCalibration, TorqueState } from '@/types/robot';
-import { DEFAULT_JOINTS_STATE, DEFAULT_TARGET_POSITIONS, DEFAULT_WS_URL, DEFAULT_CALIBRATION, CALIBRATION_STORAGE_KEY, JOINT_CONFIGS, DEFAULT_TORQUE_STATE } from '@/constants/robot';
+import type { RobotState, JointName, JointsState, TargetPositions, ConnectionStatus, ControlMode, TorqueState, CalibrationProfile, CalibrationStore } from '@/types/robot';
+import { JOINT_NAMES } from '@/types/robot';
+import { DEFAULT_JOINTS_STATE, DEFAULT_TARGET_POSITIONS, DEFAULT_WS_URL, DEFAULT_CALIBRATION_STORE, CALIBRATION_STORAGE_KEY, JOINT_CONFIGS, DEFAULT_TORQUE_STATE, SERVO_CENTER, createDefaultProfile } from '@/constants/robot';
 
 // Helper function to load calibration from localStorage
-const loadCalibrationFromStorage = (): JointsCalibration => {
+const loadCalibrationFromStorage = (): CalibrationStore => {
   try {
     const stored = localStorage.getItem(CALIBRATION_STORAGE_KEY);
     if (stored) {
-      return JSON.parse(stored);
+      const parsed = JSON.parse(stored) as CalibrationStore;
+      // Validate the structure
+      if (parsed.profiles && Array.isArray(parsed.profiles) && parsed.activeProfileName) {
+        return parsed;
+      }
     }
   } catch (e) {
     console.error('Failed to load calibration from storage:', e);
   }
-  return DEFAULT_CALIBRATION;
+  return { ...DEFAULT_CALIBRATION_STORE };
 };
 
 export const useRobotStore = create<RobotState>((set, get) => ({
@@ -23,6 +28,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
 
   // Robot state
   joints: DEFAULT_JOINTS_STATE,
+  rawPositions: {},
   targetPositions: DEFAULT_TARGET_POSITIONS,
 
   // Control mode
@@ -34,8 +40,11 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   // Torque state
   torqueEnabled: DEFAULT_TORQUE_STATE,
 
-  // Calibration
-  calibration: loadCalibrationFromStorage(),
+  // Servo speed (percentage 0-100, will be scaled for actual commands)
+  servoSpeed: 50,
+
+  // Calibration (multi-profile)
+  calibrationStore: loadCalibrationFromStorage(),
   isRecording: false,
   recordingType: null,
 
@@ -49,8 +58,13 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   setErrorMessage: (message: string | null) =>
     set({ errorMessage: message }),
 
-  updateJoints: (joints: JointsState) =>
-    set({ joints }),
+  updateJoints: (joints: JointsState) => {
+    console.log('[robotStore] updateJoints called');
+    set({ joints });
+  },
+
+  updateRawPositions: (positions: Record<number, number>) =>
+    set({ rawPositions: positions }),
 
   setTargetPosition: (joint: JointName, position: number) =>
     set((state) => ({
@@ -60,8 +74,10 @@ export const useRobotStore = create<RobotState>((set, get) => ({
       },
     })),
 
-  setAllTargetPositions: (positions: TargetPositions) =>
-    set({ targetPositions: positions }),
+  setAllTargetPositions: (positions: TargetPositions) => {
+    console.log('[robotStore] setAllTargetPositions called with:', positions);
+    set({ targetPositions: positions });
+  },
 
   setMode: (mode: ControlMode) =>
     set({ mode }),
@@ -69,9 +85,13 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   setMotorCount: (count: number) =>
     set({ motorCount: count }),
 
+  setServoSpeed: (speed: number) =>
+    set({ servoSpeed: Math.max(1, Math.min(100, speed)) }),
+
   resetToDefaults: () =>
     set({
       joints: DEFAULT_JOINTS_STATE,
+      rawPositions: {},
       targetPositions: DEFAULT_TARGET_POSITIONS,
       motorCount: 0,
     }),
@@ -94,175 +114,586 @@ export const useRobotStore = create<RobotState>((set, get) => ({
       return { torqueEnabled: newTorqueState };
     }),
 
-  // Calibration actions
+  // ========== Calibration Profile Actions ==========
 
-  // Set current position as zero for a joint
+  getActiveProfile: (): CalibrationProfile | undefined => {
+    const { calibrationStore } = get();
+    return calibrationStore.profiles.find(p => p.name === calibrationStore.activeProfileName);
+  },
+
+  createProfile: (name: string) =>
+    set((state) => {
+      // Check if profile already exists
+      if (state.calibrationStore.profiles.some(p => p.name === name)) {
+        console.warn(`Profile "${name}" already exists`);
+        return state;
+      }
+
+      const newProfile = createDefaultProfile(name);
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: [...state.calibrationStore.profiles, newProfile],
+          activeProfileName: name,
+        },
+      };
+    }),
+
+  duplicateProfile: (sourceName: string, newName: string) =>
+    set((state) => {
+      const sourceProfile = state.calibrationStore.profiles.find(p => p.name === sourceName);
+      if (!sourceProfile) {
+        console.warn(`Source profile "${sourceName}" not found`);
+        return state;
+      }
+
+      if (state.calibrationStore.profiles.some(p => p.name === newName)) {
+        console.warn(`Profile "${newName}" already exists`);
+        return state;
+      }
+
+      const now = Date.now();
+      const newProfile: CalibrationProfile = {
+        ...JSON.parse(JSON.stringify(sourceProfile)),
+        name: newName,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: [...state.calibrationStore.profiles, newProfile],
+          activeProfileName: newName,
+        },
+      };
+    }),
+
+  deleteProfile: (name: string) =>
+    set((state) => {
+      // Prevent deleting the last profile
+      if (state.calibrationStore.profiles.length <= 1) {
+        console.warn('Cannot delete the last profile');
+        return state;
+      }
+
+      const newProfiles = state.calibrationStore.profiles.filter(p => p.name !== name);
+      const wasActive = state.calibrationStore.activeProfileName === name;
+
+      return {
+        calibrationStore: {
+          profiles: newProfiles,
+          activeProfileName: wasActive ? newProfiles[0].name : state.calibrationStore.activeProfileName,
+        },
+      };
+    }),
+
+  setActiveProfile: (name: string) =>
+    set((state) => {
+      if (!state.calibrationStore.profiles.some(p => p.name === name)) {
+        console.warn(`Profile "${name}" not found`);
+        return state;
+      }
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          activeProfileName: name,
+        },
+      };
+    }),
+
+  // ========== Motor Mapping Actions ==========
+
+  setMotorMapping: (motorId: number, jointName: JointName) =>
+    set((state) => {
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      const now = Date.now();
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        motorMapping: {
+          ...profile.motorMapping,
+          [motorId]: jointName,
+        },
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
+    }),
+
+  // ========== Calibration Data Actions ==========
+
   setZeroPosition: (joint: JointName) =>
     set((state) => {
-      const rawPosition = state.joints[joint]?.position ?? 0;
-      return {
-        calibration: {
-          ...state.calibration,
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      // Find motor ID for this joint
+      const motorId = Object.entries(profile.motorMapping).find(
+        ([, j]) => j === joint
+      )?.[0];
+      if (!motorId) return state;
+
+      const rawPosition = state.rawPositions[parseInt(motorId)] ?? SERVO_CENTER;
+      const now = Date.now();
+
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: {
+          ...profile.joints,
           [joint]: {
-            ...state.calibration[joint],
+            ...profile.joints[joint],
             zeroOffset: rawPosition,
             isCalibrated: true,
           },
         },
       };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
     }),
 
-  // Set all current positions as zero
   setAllZeroPositions: () =>
     set((state) => {
-      const newCalibration = { ...state.calibration };
-      JOINT_CONFIGS.forEach(({ name }) => {
-        const rawPosition = state.joints[name]?.position ?? 0;
-        newCalibration[name] = {
-          ...newCalibration[name],
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      const now = Date.now();
+      const newJoints = { ...profile.joints };
+
+      for (const [motorIdStr, jointName] of Object.entries(profile.motorMapping)) {
+        const motorId = parseInt(motorIdStr);
+        const rawPosition = state.rawPositions[motorId] ?? SERVO_CENTER;
+        newJoints[jointName] = {
+          ...newJoints[jointName],
           zeroOffset: rawPosition,
           isCalibrated: true,
         };
-      });
-      return { calibration: newCalibration };
+      }
+
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: newJoints,
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
     }),
 
-  // Record current position as minimum limit
+  setJointDirection: (joint: JointName, direction: 1 | -1) =>
+    set((state) => {
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      const now = Date.now();
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: {
+          ...profile.joints,
+          [joint]: {
+            ...profile.joints[joint],
+            direction,
+          },
+        },
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
+    }),
+
   recordMinLimit: (joint: JointName) =>
     set((state) => {
-      const rawPosition = state.joints[joint]?.position ?? 0;
-      const calibratedPosition = rawPosition - state.calibration[joint].zeroOffset;
-      return {
-        calibration: {
-          ...state.calibration,
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      const motorId = Object.entries(profile.motorMapping).find(
+        ([, j]) => j === joint
+      )?.[0];
+      if (!motorId) return state;
+
+      const rawPosition = state.rawPositions[parseInt(motorId)] ?? 0;
+      const now = Date.now();
+
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: {
+          ...profile.joints,
           [joint]: {
-            ...state.calibration[joint],
-            minLimit: calibratedPosition,
+            ...profile.joints[joint],
+            minLimit: rawPosition,
           },
+        },
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
         },
       };
     }),
 
-  // Record current position as maximum limit
   recordMaxLimit: (joint: JointName) =>
     set((state) => {
-      const rawPosition = state.joints[joint]?.position ?? 0;
-      const calibratedPosition = rawPosition - state.calibration[joint].zeroOffset;
-      return {
-        calibration: {
-          ...state.calibration,
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      const motorId = Object.entries(profile.motorMapping).find(
+        ([, j]) => j === joint
+      )?.[0];
+      if (!motorId) return state;
+
+      const rawPosition = state.rawPositions[parseInt(motorId)] ?? 4095;
+      const now = Date.now();
+
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: {
+          ...profile.joints,
           [joint]: {
-            ...state.calibration[joint],
-            maxLimit: calibratedPosition,
+            ...profile.joints[joint],
+            maxLimit: rawPosition,
           },
+        },
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
         },
       };
     }),
 
-  // Record all joints' current positions as minimum limits
   recordAllMinLimits: () =>
     set((state) => {
-      const newCalibration = { ...state.calibration };
-      JOINT_CONFIGS.forEach(({ name }) => {
-        const rawPosition = state.joints[name]?.position ?? 0;
-        const calibratedPosition = rawPosition - newCalibration[name].zeroOffset;
-        newCalibration[name] = {
-          ...newCalibration[name],
-          minLimit: calibratedPosition,
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      const now = Date.now();
+      const newJoints = { ...profile.joints };
+
+      for (const [motorIdStr, jointName] of Object.entries(profile.motorMapping)) {
+        const motorId = parseInt(motorIdStr);
+        const rawPosition = state.rawPositions[motorId] ?? 0;
+        newJoints[jointName] = {
+          ...newJoints[jointName],
+          minLimit: rawPosition,
         };
-      });
-      return { calibration: newCalibration };
+      }
+
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: newJoints,
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
     }),
 
-  // Record all joints' current positions as maximum limits
   recordAllMaxLimits: () =>
     set((state) => {
-      const newCalibration = { ...state.calibration };
-      JOINT_CONFIGS.forEach(({ name }) => {
-        const rawPosition = state.joints[name]?.position ?? 0;
-        const calibratedPosition = rawPosition - newCalibration[name].zeroOffset;
-        newCalibration[name] = {
-          ...newCalibration[name],
-          maxLimit: calibratedPosition,
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      const now = Date.now();
+      const newJoints = { ...profile.joints };
+
+      for (const [motorIdStr, jointName] of Object.entries(profile.motorMapping)) {
+        const motorId = parseInt(motorIdStr);
+        const rawPosition = state.rawPositions[motorId] ?? 4095;
+        newJoints[jointName] = {
+          ...newJoints[jointName],
+          maxLimit: rawPosition,
         };
-      });
-      return { calibration: newCalibration };
+      }
+
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: newJoints,
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
     }),
 
-  // Set dead zone for a joint
   setDeadZone: (joint: JointName, value: number) =>
-    set((state) => ({
-      calibration: {
-        ...state.calibration,
-        [joint]: {
-          ...state.calibration[joint],
-          deadZone: value,
-        },
-      },
-    })),
+    set((state) => {
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
 
-  // Set dead zone for all joints
+      const now = Date.now();
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: {
+          ...profile.joints,
+          [joint]: {
+            ...profile.joints[joint],
+            deadZone: value,
+          },
+        },
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
+    }),
+
   setAllDeadZones: (value: number) =>
     set((state) => {
-      const newCalibration = { ...state.calibration };
-      JOINT_CONFIGS.forEach(({ name }) => {
-        newCalibration[name] = {
-          ...newCalibration[name],
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      const now = Date.now();
+      const newJoints = { ...profile.joints };
+      for (const name of JOINT_NAMES) {
+        newJoints[name] = {
+          ...newJoints[name],
           deadZone: value,
         };
-      });
-      return { calibration: newCalibration };
+      }
+
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: newJoints,
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
     }),
 
-  // Reset calibration for a single joint
   resetCalibration: (joint: JointName) =>
-    set((state) => ({
-      calibration: {
-        ...state.calibration,
-        [joint]: {
-          zeroOffset: 0,
-          minLimit: 0,
-          maxLimit: 0,
-          deadZone: 0.01,
-          isCalibrated: false,
+    set((state) => {
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
+
+      const now = Date.now();
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: {
+          ...profile.joints,
+          [joint]: {
+            zeroOffset: SERVO_CENTER,
+            minLimit: 0,
+            maxLimit: 4095,
+            deadZone: 10,
+            direction: 1,
+            isCalibrated: false,
+          },
         },
-      },
-    })),
+      };
 
-  // Reset all calibration
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
+    }),
+
   resetAllCalibration: () =>
-    set({ calibration: { ...DEFAULT_CALIBRATION } }),
+    set((state) => {
+      const profile = state.calibrationStore.profiles.find(
+        p => p.name === state.calibrationStore.activeProfileName
+      );
+      if (!profile) return state;
 
-  // Save calibration to localStorage
+      const now = Date.now();
+      const newJoints: CalibrationProfile['joints'] = {} as CalibrationProfile['joints'];
+      for (const name of JOINT_NAMES) {
+        newJoints[name] = {
+          zeroOffset: SERVO_CENTER,
+          minLimit: 0,
+          maxLimit: 4095,
+          deadZone: 10,
+          direction: 1,
+          isCalibrated: false,
+        };
+      }
+
+      const updatedProfile: CalibrationProfile = {
+        ...profile,
+        updatedAt: now,
+        joints: newJoints,
+      };
+
+      return {
+        calibrationStore: {
+          ...state.calibrationStore,
+          profiles: state.calibrationStore.profiles.map(p =>
+            p.name === profile.name ? updatedProfile : p
+          ),
+        },
+      };
+    }),
+
+  // ========== Calibration Persistence ==========
+
   saveCalibration: () => {
-    const { calibration } = get();
+    const { calibrationStore } = get();
     try {
-      localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(calibration));
-      console.log('Calibration saved to storage');
+      localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(calibrationStore));
+      console.log('Calibration profiles saved to storage');
     } catch (e) {
       console.error('Failed to save calibration:', e);
     }
   },
 
-  // Load calibration from localStorage
   loadCalibration: () => {
     const loaded = loadCalibrationFromStorage();
-    set({ calibration: loaded });
+    set({ calibrationStore: loaded });
   },
 
-  // Get calibrated position from raw position
+  exportProfiles: (): string => {
+    const { calibrationStore } = get();
+    return JSON.stringify(calibrationStore, null, 2);
+  },
+
+  importProfiles: (json: string): boolean => {
+    try {
+      const imported = JSON.parse(json) as CalibrationStore;
+
+      // Validate structure
+      if (!imported.profiles || !Array.isArray(imported.profiles) || !imported.activeProfileName) {
+        console.error('Invalid calibration data structure');
+        return false;
+      }
+
+      // Validate each profile
+      for (const profile of imported.profiles) {
+        if (!profile.name || !profile.motorMapping || !profile.joints) {
+          console.error('Invalid profile structure');
+          return false;
+        }
+      }
+
+      set({ calibrationStore: imported });
+      return true;
+    } catch (e) {
+      console.error('Failed to import calibration profiles:', e);
+      return false;
+    }
+  },
+
+  // ========== Helpers ==========
+
   getCalibratedPosition: (joint: JointName, rawPosition: number): number => {
-    const { calibration } = get();
-    const cal = calibration[joint];
+    const profile = get().getActiveProfile();
+    if (!profile) return rawPosition;
 
-    // Apply zero offset
-    let calibratedPosition = rawPosition - cal.zeroOffset;
+    const cal = profile.joints[joint];
+    if (!cal || !cal.isCalibrated) return rawPosition;
 
-    // Apply dead zone (positions within dead zone are treated as 0)
+    // Apply zero offset and direction
+    let calibratedPosition = (rawPosition - cal.zeroOffset) * cal.direction;
+
+    // Apply dead zone
     if (Math.abs(calibratedPosition) < cal.deadZone) {
       calibratedPosition = 0;
     }
 
     return calibratedPosition;
+  },
+
+  getMotorIdForJoint: (joint: JointName): number | undefined => {
+    const profile = get().getActiveProfile();
+    if (!profile) return undefined;
+
+    const entry = Object.entries(profile.motorMapping).find(([, j]) => j === joint);
+    return entry ? parseInt(entry[0]) : undefined;
+  },
+
+  getJointForMotorId: (motorId: number): JointName | undefined => {
+    const profile = get().getActiveProfile();
+    if (!profile) return undefined;
+
+    return profile.motorMapping[motorId];
   },
 }));

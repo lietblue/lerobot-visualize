@@ -7,10 +7,15 @@ export function ConnectionPanel() {
     connectionStatus,
     errorMessage,
     motorCount,
+    torqueEnabled,
     setWsUrl,
   } = useRobotStore();
 
-  const { connect, disconnect, isConnected } = useWebSocket();
+  const { connect, disconnect, isConnected, freeupAll, lockAll } = useWebSocket();
+
+  // Check if all motors are free/locked
+  const allFree = Object.values(torqueEnabled).every((v) => !v);
+  const allLocked = Object.values(torqueEnabled).every((v) => v);
 
   const handleConnect = () => {
     if (isConnected) {
@@ -90,6 +95,39 @@ export function ConnectionPanel() {
       {errorMessage && (
         <div className="p-2 bg-red-900/50 border border-red-700 rounded-md">
           <p className="text-sm text-red-300">{errorMessage}</p>
+        </div>
+      )}
+
+      {/* Torque Control - only show when connected */}
+      {isConnected && (
+        <div className="border-t border-gray-700 pt-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-white">Torque Control</h3>
+            <span className={`text-xs px-2 py-0.5 rounded ${
+              allFree ? 'bg-yellow-600 text-yellow-100' :
+              allLocked ? 'bg-green-600 text-green-100' :
+              'bg-gray-600 text-gray-300'
+            }`}>
+              {allFree ? 'All Free' : allLocked ? 'All Locked' : 'Mixed'}
+            </span>
+          </div>
+          <p className="text-xs text-gray-400">Release torque to manually move the robot arm</p>
+          <div className="flex gap-2">
+            <button
+              onClick={freeupAll}
+              className="flex-1 py-2 px-3 bg-yellow-600 hover:bg-yellow-700 text-white text-sm rounded
+                         transition-colors"
+            >
+              Freeup All
+            </button>
+            <button
+              onClick={lockAll}
+              className="flex-1 py-2 px-3 bg-green-600 hover:bg-green-700 text-white text-sm rounded
+                         transition-colors"
+            >
+              Lock All
+            </button>
+          </div>
         </div>
       )}
     </div>
