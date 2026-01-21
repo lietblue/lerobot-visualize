@@ -29,7 +29,7 @@ function App() {
           <PanelResizeHandle className="w-2 rounded-full transition-all duration-250 ease-in-out" />
           <ViewportPanel viewportRef={viewportRef} />
           <PanelResizeHandle className="w-2 rounded-full transition-all duration-250 ease-in-out" />
-          <RightPanel />
+          <RightPanel activeTab={activeTab} />
         </PanelGroup>
 
         <FloatingWidgetsLayer containerRef={uiLayerRef} viewportRef={viewportRef} />

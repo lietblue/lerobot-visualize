@@ -126,6 +126,10 @@ export interface RobotState {
   isRecording: boolean
   recordingType: 'min' | 'max' | null
 
+  // UI selection
+  selectedRobotId: string | null
+  selectedFromScene: boolean
+
   // Actions
   setConnectionStatus: (status: ConnectionStatus) => void
   setWsUrl: (url: string) => void
@@ -176,4 +180,8 @@ export interface RobotState {
   getCalibratedPosition: (joint: JointName, rawPosition: number) => number
   getMotorIdForJoint: (joint: JointName) => number | undefined
   getJointForMotorId: (motorId: number) => JointName | undefined
+
+  // Selection helpers
+  selectRobotFromScene: (id: string) => void
+  clearRobotSelection: () => void
 }

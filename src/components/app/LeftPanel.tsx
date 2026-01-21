@@ -1,9 +1,9 @@
 import { Panel } from 'react-resizable-panels'
 
-import { CalibrationPanel } from '@/components/calibration/CalibrationPanel'
-import { ConnectionPanel } from '@/components/connection/ConnectionPanel'
-import { JointControlPanel } from '@/components/controls/JointControlPanel'
-import { Button, Card, SelectTab } from '@/components/foundation'
+import { Card, SelectTab } from '@/components/foundation'
+import { ROBOT_LIST } from '@/constants/robots'
+import { useRobotStore } from '@/stores/robotStore'
+import { cn } from '@/utils/cn'
 
 export type AppTab = 'control' | 'calibration'
 
@@ -13,6 +13,9 @@ interface LeftPanelProps {
 }
 
 export function LeftPanel({ activeTab, onTabChange }: LeftPanelProps) {
+  const selectedRobotId = useRobotStore(state => state.selectedRobotId)
+  const selectedFromScene = useRobotStore(state => state.selectedFromScene)
+
   return (
     <Panel defaultSize={16} minSize={16}>
       <div className="h-full w-full rounded-xl bg-neutral-50/80 text-neutral-900 shadow-2xl backdrop-blur-md dark:bg-neutral-950/80 dark:text-neutral-50">
@@ -22,19 +25,42 @@ export function LeftPanel({ activeTab, onTabChange }: LeftPanelProps) {
             <p className="text-xs text-neutral-500 dark:text-neutral-400">Robot Arm Control</p>
           </div>
 
-          <div className="space-y-3">
+          <Card variant="subtle" className="p-3 space-y-3">
             <div className="text-xs text-neutral-400 tracking-[0.2em] uppercase dark:text-neutral-500">
-              Connections
+              Robots
             </div>
-            <ConnectionPanel />
-            <Card variant="subtle" className="p-3 space-y-2">
-              <div className="text-xs text-neutral-500 dark:text-neutral-400">Transport</div>
-              <div className="flex gap-2">
-                <Button variant="secondary-muted" toggled block>WebSocket</Button>
-                <Button variant="secondary-muted" block>Web Serial (soon)</Button>
-              </div>
-            </Card>
-          </div>
+            <div className="space-y-2">
+              {ROBOT_LIST.map((robot) => {
+                const isSelected = selectedFromScene && selectedRobotId === robot.id
+                return (
+                  <div
+                    key={robot.id}
+                    className={cn(
+                      'flex items-center justify-between rounded-lg border border-neutral-200/70 bg-white/70 px-3 py-2 text-sm shadow-sm dark:border-neutral-800/70 dark:bg-neutral-900/60',
+                      isSelected ? 'ring-2 ring-amber-400/40' : '',
+                    )}
+                  >
+                    <div>
+                      <div className="text-neutral-900 font-medium dark:text-neutral-100">{robot.name}</div>
+                      <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                        {isSelected ? 'Selected in scene' : 'Select in scene'}
+                      </div>
+                    </div>
+                    <span
+                      className={cn(
+                        'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide',
+                        robot.status === 'online'
+                          ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'
+                          : 'bg-neutral-400/20 text-neutral-500 dark:text-neutral-400',
+                      )}
+                    >
+                      {robot.status}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
 
           <SelectTab
             value={activeTab}
@@ -46,13 +72,9 @@ export function LeftPanel({ activeTab, onTabChange }: LeftPanelProps) {
           />
 
           <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-            {activeTab === 'control'
-              ? (
-                  <JointControlPanel />
-                )
-              : (
-                  <CalibrationPanel />
-                )}
+            <Card variant="subtle" className="p-4 text-sm text-neutral-500 dark:text-neutral-400">
+              Select a robot in the scene to view connection, joint, and calibration controls.
+            </Card>
           </div>
         </div>
       </div>

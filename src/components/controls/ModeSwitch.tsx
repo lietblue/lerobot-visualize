@@ -1,6 +1,6 @@
 import type { ControlMode, JointName } from '@/types/robot'
 
-import { Button, Card } from '@/components/foundation'
+import { SelectTab } from '@/components/foundation/SelectTab'
 import { useRobotStore } from '@/stores/robotStore'
 import { JOINT_NAMES } from '@/types/robot'
 
@@ -35,28 +35,15 @@ export function ModeSwitch() {
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-xs text-neutral-400">Mode:</span>
-      <Card variant="subtle" className="flex gap-1 p-1">
-        <Button
-          onClick={() => handleModeChange('readonly')}
-          disabled={!isConnected}
-          size="sm"
-          variant="secondary-muted"
-          toggled={mode === 'readonly'}
-        >
-          Read-only
-        </Button>
-        <Button
-          onClick={() => handleModeChange('control')}
-          disabled={!isConnected}
-          size="sm"
-          variant="secondary-muted"
-          toggled={mode === 'control'}
-        >
-          Control
-        </Button>
-      </Card>
-    </div>
+    <SelectTab
+      value={mode}
+      onValueChange={value => handleModeChange(value as ControlMode)}
+      disabled={!isConnected}
+      size="sm"
+      options={[
+        { label: 'Read-only', value: 'readonly' },
+        { label: 'Control', value: 'control' },
+      ]}
+    />
   )
 }

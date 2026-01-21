@@ -1,8 +1,13 @@
+import type { HTMLAttributes } from 'react'
+
 import { Button, Card, Input } from '@/components/foundation'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useRobotStore } from '@/stores/robotStore'
+import { cn } from '@/utils/cn'
 
-export function ConnectionPanel() {
+type ConnectionPanelProps = HTMLAttributes<HTMLDivElement>
+
+export function ConnectionPanel({ className, ...props }: ConnectionPanelProps) {
   const {
     wsUrl,
     connectionStatus,
@@ -54,7 +59,7 @@ export function ConnectionPanel() {
   }
 
   return (
-    <Card className="p-4 space-y-4" variant="panel">
+    <Card className={cn('p-4 space-y-4', className)} variant="panel" {...props}>
       <h2 className="text-lg text-neutral-100 font-semibold">Connection</h2>
 
       {/* Status indicator */}

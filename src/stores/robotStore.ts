@@ -51,6 +51,10 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   isRecording: false,
   recordingType: null,
 
+  // UI selection
+  selectedRobotId: null,
+  selectedFromScene: false,
+
   // Actions
   setConnectionStatus: (status: ConnectionStatus) =>
     set({ connectionStatus: status, errorMessage: status === 'connected' ? null : undefined }),
@@ -720,4 +724,20 @@ export const useRobotStore = create<RobotState>((set, get) => ({
 
     return profile.motorMapping[motorId]
   },
+
+  // ========== Selection ==========
+  selectRobotFromScene: (id: string) =>
+    set((state) => {
+      const isSame = state.selectedRobotId === id && state.selectedFromScene
+      return {
+        selectedRobotId: isSame ? null : id,
+        selectedFromScene: !isSame,
+      }
+    }),
+
+  clearRobotSelection: () =>
+    set({
+      selectedRobotId: null,
+      selectedFromScene: false,
+    }),
 }))

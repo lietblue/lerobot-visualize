@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'react'
 import type { JointName } from '@/types/robot'
 
 import { useCallback } from 'react'
@@ -6,12 +7,15 @@ import { Button, Card } from '@/components/foundation'
 import { JOINT_CONFIGS } from '@/constants/robot'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useRobotStore } from '@/stores/robotStore'
+import { cn } from '@/utils/cn'
 
 import { JointSlider } from './JointSlider'
 import { ModeSwitch } from './ModeSwitch'
 import { SpeedSlider } from './SpeedSlider'
 
-export function JointControlPanel() {
+type JointControlPanelProps = HTMLAttributes<HTMLDivElement>
+
+export function JointControlPanel({ className, ...props }: JointControlPanelProps) {
   const joints = useRobotStore(state => state.joints)
   const targetPositions = useRobotStore(state => state.targetPositions)
   const mode = useRobotStore(state => state.mode)
@@ -32,7 +36,7 @@ export function JointControlPanel() {
   )
 
   return (
-    <Card className="p-4 space-y-4" variant="panel">
+    <Card className={cn('p-4 space-y-4', className)} variant="panel" {...props}>
       <ModeSwitch />
       {/* Mode description */}
       <div className="text-xs text-neutral-500">

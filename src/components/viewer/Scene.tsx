@@ -22,12 +22,6 @@ export function Scene() {
         ref={lightRef}
         position={[5, 5, 5]}
         intensity={1}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-10}
-        shadow-camera-right={10}
-        shadow-camera-top={10}
-        shadow-camera-bottom={-10}
       />
       <pointLight position={[-5, 5, -5]} intensity={0.5} />
 
