@@ -2,6 +2,7 @@ import type { JointConfig, JointName, JointState } from '@/types/robot'
 
 import { useCallback } from 'react'
 
+import { Slider } from '@/components/foundation'
 import { formatRadians, radToDeg } from '@/utils/conversion'
 
 interface JointSliderProps {
@@ -24,15 +25,11 @@ export function JointSlider({
   const { name, displayName, lowerLimit, upperLimit } = config
 
   const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = Number.parseFloat(e.target.value)
+    (value: number) => {
       onPositionChange(name, value)
     },
     [name, onPositionChange],
   )
-
-  // Calculate percentage for background gradient
-  const percentage = ((currentState.position - lowerLimit) / (upperLimit - lowerLimit)) * 100
   const targetPercentage = ((targetPosition - lowerLimit) / (upperLimit - lowerLimit)) * 100
 
   // Display value depends on mode
@@ -59,28 +56,21 @@ export function JointSlider({
 
       {/* Slider */}
       <div className="relative">
-        <input
-          type="range"
+        <Slider
           min={lowerLimit}
           max={upperLimit}
           step={0.01}
-          value={isControlMode ? targetPosition : currentState.position}
-          onChange={handleChange}
+          value={displayValue}
+          onValueChange={handleChange}
           disabled={disabled || !isControlMode}
-          className={`h-2 w-full cursor-pointer appearance-none rounded-lg ${disabled || !isControlMode
-            ? 'bg-neutral-700 cursor-not-allowed'
-            : 'bg-neutral-600'} [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-blue-500 [&::-webkit-slider-thumb]:transition-colors disabled:[&::-webkit-slider-thumb]:cursor-not-allowed [&::-webkit-slider-thumb]:hover:bg-blue-400 disabled:[&::-webkit-slider-thumb]:bg-neutral-500`}
-          style={{
-            background: !disabled && !isControlMode
-              ? `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${percentage}%, #374151 ${percentage}%, #374151 100%)`
-              : undefined,
-          }}
+          ariaLabel={displayName}
+          size="sm"
         />
 
         {/* Target indicator in readonly mode */}
         {!isControlMode && isControlMode !== undefined && (
           <div
-            className="pointer-events-none absolute top-1/2 h-4 w-1 rounded bg-orange-500 -translate-y-1/2"
+            className="pointer-events-none absolute top-1/2 h-5 w-1 rounded bg-amber-400 -translate-y-1/2"
             style={{ left: `calc(${targetPercentage}% - 2px)` }}
           />
         )}

@@ -1,7 +1,9 @@
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: "DM Sans Variable", "DM Sans", "Urbanist", "Avenir", "Helvetica Neue", sans-serif;
   line-height: 1.5;
   font-weight: 400;
+  color: #e5e7eb;
+  background-color: #0b0b0d;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -13,6 +15,11 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 20% -10%, rgba(59, 130, 246, 0.16), transparent 60%),
+    radial-gradient(900px 500px at 80% 10%, rgba(16, 185, 129, 0.12), transparent 55%),
+    #0b0b0d;
+  color: inherit;
 }
 
 #root {
@@ -38,27 +45,4 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #6b7280;
-}
-
-/* Range input styling for Firefox */
-input[type="range"] {
-  -moz-appearance: none;
-}
-
-input[type="range"]::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #3b82f6;
-  border: none;
-  cursor: pointer;
-}
-
-input[type="range"]::-moz-range-thumb:hover {
-  background: #60a5fa;
-}
-
-input[type="range"]:disabled::-moz-range-thumb {
-  background: #6b7280;
-  cursor: not-allowed;
 }

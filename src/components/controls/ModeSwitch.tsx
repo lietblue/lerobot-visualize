@@ -1,5 +1,6 @@
 import type { ControlMode, JointName } from '@/types/robot'
 
+import { Button, Card } from '@/components/foundation'
 import { useRobotStore } from '@/stores/robotStore'
 import { JOINT_NAMES } from '@/types/robot'
 
@@ -35,27 +36,27 @@ export function ModeSwitch() {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm text-neutral-400">Mode:</span>
-      <div className="flex rounded-md bg-neutral-700 p-1">
-        <button
+      <span className="text-xs text-neutral-400">Mode:</span>
+      <Card variant="subtle" className="flex gap-1 p-1">
+        <Button
           onClick={() => handleModeChange('readonly')}
           disabled={!isConnected}
-          className={`rounded px-3 py-1 text-sm transition-colors ${mode === 'readonly'
-            ? 'bg-blue-600 text-white'
-            : 'text-neutral-300 hover:text-white'} disabled:cursor-not-allowed disabled:opacity-50`}
+          size="sm"
+          variant="secondary-muted"
+          toggled={mode === 'readonly'}
         >
           Read-only
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={() => handleModeChange('control')}
           disabled={!isConnected}
-          className={`rounded px-3 py-1 text-sm transition-colors ${mode === 'control'
-            ? 'bg-orange-600 text-white'
-            : 'text-neutral-300 hover:text-white'} disabled:cursor-not-allowed disabled:opacity-50`}
+          size="sm"
+          variant="secondary-muted"
+          toggled={mode === 'control'}
         >
           Control
-        </button>
-      </div>
+        </Button>
+      </Card>
     </div>
   )
 }

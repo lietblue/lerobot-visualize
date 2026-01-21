@@ -6,6 +6,7 @@ import { JOINT_CONFIGS } from '@/constants/robot'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useRobotStore } from '@/stores/robotStore'
 
+import { Button, Card } from '@/components/foundation'
 import { JointSlider } from './JointSlider'
 import { ModeSwitch } from './ModeSwitch'
 import { SpeedSlider } from './SpeedSlider'
@@ -31,9 +32,9 @@ export function JointControlPanel() {
   )
 
   return (
-    <div className="rounded-lg bg-neutral-800 p-4 space-y-4">
+    <Card className="p-4 space-y-4" variant="panel">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg text-white font-semibold">Joint Control</h2>
+        <h2 className="text-lg text-neutral-100 font-semibold">Joint Control</h2>
         <ModeSwitch />
       </div>
 
@@ -41,12 +42,12 @@ export function JointControlPanel() {
       <div className="text-xs text-neutral-500">
         {isControlMode
           ? (
-              <span className="text-orange-400">
+              <span className="text-amber-300">
                 Control mode: Drag sliders to move the robot
               </span>
             )
           : (
-              <span className="text-blue-400">
+              <span className="text-primary-300">
                 Read-only mode: Displaying live robot positions
               </span>
             )}
@@ -72,18 +73,19 @@ export function JointControlPanel() {
 
       {/* Reset button */}
       {isControlMode && (
-        <button
+        <Button
           onClick={() => {
             JOINT_CONFIGS.forEach((config) => {
               handlePositionChange(config.name, 0)
             })
           }}
           disabled={!isConnected}
-          className="w-full rounded-md bg-neutral-700 px-4 py-2 text-sm text-white transition-colors disabled:cursor-not-allowed hover:bg-neutral-600 disabled:opacity-50"
+          block
+          variant="secondary"
         >
           Reset All Joints to Zero
-        </button>
+        </Button>
       )}
-    </div>
+    </Card>
   )
 }

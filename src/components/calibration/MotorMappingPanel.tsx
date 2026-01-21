@@ -1,5 +1,6 @@
 import type { JointName } from '@/types/robot'
 
+import { Select } from '@/components/foundation'
 import { useRobotStore } from '@/stores/robotStore'
 import { JOINT_NAMES, MOTOR_IDS } from '@/types/robot'
 
@@ -24,8 +25,8 @@ export function MotorMappingPanel() {
   const { motorMapping } = activeProfile
 
   return (
-    <div className="rounded-lg bg-neutral-700 p-3 space-y-3">
-      <h3 className="text-sm text-white font-medium">Motor ID Mapping</h3>
+    <div className="space-y-3">
+      <h3 className="text-sm text-neutral-100 font-medium">Motor ID Mapping</h3>
       <p className="text-xs text-neutral-400">
         Assign each motor ID to its corresponding joint
       </p>
@@ -38,7 +39,7 @@ export function MotorMappingPanel() {
           return (
             <div
               key={motorId}
-              className="flex items-center gap-2 rounded bg-neutral-800 p-2"
+              className="flex items-center gap-2 rounded bg-neutral-900/70 p-2"
             >
               <div className="min-w-[80px] flex items-center gap-2">
                 <span className="text-xs text-neutral-400 font-mono">
@@ -62,18 +63,17 @@ export function MotorMappingPanel() {
                 />
               </svg>
 
-              <select
-                value={currentJoint || ''}
-                onChange={e =>
-                  setMotorMapping(motorId, e.target.value as JointName)}
-                className="flex-1 border border-neutral-600 rounded bg-neutral-700 px-2 py-1.5 text-xs text-white focus:border-blue-500 focus:outline-none"
-              >
-                {JOINT_NAMES.map(joint => (
-                  <option key={joint} value={joint}>
-                    {JOINT_DISPLAY_NAMES[joint]}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={currentJoint || JOINT_NAMES[0]}
+                onValueChange={(value) => {
+                  setMotorMapping(motorId, value as JointName)
+                }}
+                className="flex-1"
+                options={JOINT_NAMES.map(joint => ({
+                  value: joint,
+                  label: JOINT_DISPLAY_NAMES[joint],
+                }))}
+              />
 
               <div className="min-w-[60px] text-right">
                 <span className="text-xs text-neutral-500 font-mono">

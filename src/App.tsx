@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { CalibrationPanel } from '@/components/calibration/CalibrationPanel'
 import { ConnectionPanel } from '@/components/connection/ConnectionPanel'
 import { JointControlPanel } from '@/components/controls/JointControlPanel'
+import { Button, Card } from '@/components/foundation'
 import { RobotViewer } from '@/components/viewer/RobotViewer'
 
 type Tab = 'control' | 'calibration'
@@ -11,41 +12,37 @@ function App() {
   const [activeTab, setActiveTab] = useState<Tab>('control')
 
   return (
-    <div className="h-full w-full flex bg-neutral-900">
+    <div className="h-full w-full flex bg-neutral-950/80">
       {/* Left sidebar - Control panels */}
-      <div className="h-full w-80 flex-shrink-0 overflow-y-auto border-r border-neutral-700 p-4 space-y-4">
+      <div className="h-full w-80 flex-shrink-0 overflow-y-auto border-r border-neutral-900/80 bg-neutral-950/70 p-4 space-y-4 backdrop-blur-md">
         {/* Header */}
-        <div className="border-b border-neutral-700 pb-2">
-          <h1 className="text-xl text-white font-bold">SO-ARM101</h1>
-          <p className="text-sm text-neutral-400">Robot Arm Control</p>
+        <div className="border-b border-neutral-900/80 pb-3">
+          <h1 className="text-xl text-neutral-50 font-semibold">SO-ARM101</h1>
+          <p className="text-xs text-neutral-400">Robot Arm Control</p>
         </div>
 
         {/* Connection panel */}
         <ConnectionPanel />
 
         {/* Tab switcher */}
-        <div className="flex rounded-lg bg-neutral-700 p-1">
-          <button
+        <Card variant="subtle" className="flex gap-1 p-1">
+          <Button
             onClick={() => setActiveTab('control')}
-            className={`flex-1 rounded py-2 text-sm transition-colors ${
-              activeTab === 'control'
-                ? 'bg-blue-600 text-white'
-                : 'text-neutral-300 hover:text-white'
-            }`}
+            variant="secondary-muted"
+            toggled={activeTab === 'control'}
+            block
           >
             Control
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={() => setActiveTab('calibration')}
-            className={`flex-1 rounded py-2 text-sm transition-colors ${
-              activeTab === 'calibration'
-                ? 'bg-blue-600 text-white'
-                : 'text-neutral-300 hover:text-white'
-            }`}
+            variant="secondary-muted"
+            toggled={activeTab === 'calibration'}
+            block
           >
             Calibration
-          </button>
-        </div>
+          </Button>
+        </Card>
 
         {/* Tab content */}
         {activeTab === 'control'

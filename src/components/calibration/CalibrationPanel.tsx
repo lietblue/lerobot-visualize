@@ -2,6 +2,7 @@ import type { JointName } from '@/types/robot'
 
 import { useState } from 'react'
 
+import { Button, Card, Slider } from '@/components/foundation'
 import { JOINT_CONFIGS } from '@/constants/robot'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useRobotStore } from '@/stores/robotStore'
@@ -58,9 +59,10 @@ export function CalibrationPanel() {
   }
 
   const SectionHeader = ({ title, section }: { title: string, section: string }) => (
-    <button
+    <Button
       onClick={() => toggleSection(section)}
-      className="w-full flex items-center justify-between text-sm text-white font-medium transition-colors hover:text-neutral-300"
+      variant="pure"
+      className="w-full justify-between text-sm text-neutral-100 hover:text-neutral-200"
     >
       <span>{title}</span>
       <svg
@@ -71,72 +73,76 @@ export function CalibrationPanel() {
       >
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
       </svg>
-    </button>
+    </Button>
   )
 
   return (
-    <div className="rounded-lg bg-neutral-800 p-4 space-y-4">
+    <Card className="p-4 space-y-4" variant="panel">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg text-white font-semibold">Calibration</h2>
-        <button
+        <h2 className="text-lg text-neutral-100 font-semibold">Calibration</h2>
+        <Button
           onClick={saveCalibration}
-          className="rounded bg-green-600 px-3 py-1 text-xs text-white transition-colors hover:bg-green-700"
+          size="sm"
+          variant="secondary"
         >
           Save
-        </button>
+        </Button>
       </div>
 
       {/* Profile Manager */}
       <ProfileManager />
 
       {/* Motor Mapping */}
-      <div className="rounded-lg bg-neutral-700 p-3 space-y-2">
+      <Card className="p-3 space-y-2" variant="surface">
         <SectionHeader title="Motor Mapping" section="mapping" />
         {expandedSections.has('mapping') && <MotorMappingPanel />}
-      </div>
+      </Card>
 
       {/* Global Zero Setting */}
-      <div className="rounded-lg bg-neutral-700 p-3 space-y-2">
+      <Card className="p-3 space-y-2" variant="surface">
         <SectionHeader title="Zero Position" section="zero" />
         {expandedSections.has('zero') && (
-          <button
+          <Button
             onClick={setAllZeroPositions}
             disabled={!isConnected}
-            className="mt-2 w-full rounded bg-blue-600 px-3 py-2 text-sm text-white transition-colors disabled:cursor-not-allowed hover:bg-blue-700 disabled:opacity-50"
+            className="mt-2"
+            block
           >
             Set All Current Positions as Zero
-          </button>
+          </Button>
         )}
-      </div>
+      </Card>
 
       {/* Global Limit Recording */}
-      <div className="rounded-lg bg-neutral-700 p-3 space-y-2">
+      <Card className="p-3 space-y-2" variant="surface">
         <SectionHeader title="Record Limits" section="limits" />
         {expandedSections.has('limits') && (
           <>
             <p className="pt-2 text-xs text-neutral-400">Move robot to limit position, then click Record</p>
             <div className="flex gap-2">
-              <button
+              <Button
                 onClick={recordAllMinLimits}
                 disabled={!isConnected}
-                className="flex-1 rounded bg-orange-600 px-3 py-2 text-sm text-white transition-colors disabled:cursor-not-allowed hover:bg-orange-700 disabled:opacity-50"
+                className="flex-1"
+                variant="caution"
               >
                 Record All Min
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={recordAllMaxLimits}
                 disabled={!isConnected}
-                className="flex-1 rounded bg-orange-600 px-3 py-2 text-sm text-white transition-colors disabled:cursor-not-allowed hover:bg-orange-700 disabled:opacity-50"
+                className="flex-1"
+                variant="caution"
               >
                 Record All Max
-              </button>
+              </Button>
             </div>
           </>
         )}
-      </div>
+      </Card>
 
       {/* Global Dead Zone */}
-      <div className="rounded-lg bg-neutral-700 p-3 space-y-2">
+      <Card className="p-3 space-y-2" variant="surface">
         <SectionHeader title="Dead Zone (All Joints)" section="deadzone" />
         {expandedSections.has('deadzone') && (
           <>
@@ -144,26 +150,27 @@ export function CalibrationPanel() {
               <span className="text-xs text-neutral-400">Raw units</span>
               <span className="text-xs text-neutral-400">{globalDeadZone}</span>
             </div>
-            <input
-              type="range"
+            <Slider
               min={0}
               max={100}
               step={1}
               value={globalDeadZone}
-              onChange={e => handleGlobalDeadZoneChange(Number.parseInt(e.target.value))}
-              className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-neutral-600 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-purple-500"
+              onValueChange={value => handleGlobalDeadZoneChange(Math.round(value))}
+              ariaLabel="Global dead zone"
+              size="sm"
             />
           </>
         )}
-      </div>
+      </Card>
 
       {/* Reset */}
-      <button
+      <Button
         onClick={resetAllCalibration}
-        className="w-full rounded bg-red-600/50 px-3 py-2 text-sm text-white transition-colors hover:bg-red-600"
+        block
+        variant="danger"
       >
         Reset All Calibration
-      </button>
+      </Button>
 
       {/* Joint Details (collapsible) */}
       <div className="space-y-1">
@@ -186,11 +193,12 @@ export function CalibrationPanel() {
               const isExpanded = expandedJoint === config.name
 
               return (
-                <div key={config.name} className="overflow-hidden rounded bg-neutral-700">
+                <Card key={config.name} className="overflow-hidden" variant="surface">
                   {/* Joint header */}
-                  <button
+                  <Button
                     onClick={() => toggleJoint(config.name)}
-                    className="w-full flex items-center justify-between p-2 transition-colors hover:bg-neutral-600"
+                    variant="pure"
+                    className="w-full justify-between px-3 py-2 hover:bg-neutral-800/60"
                   >
                     <div className="flex items-center gap-2">
                       <span className={`h-2 w-2 rounded-full ${jointCal.isCalibrated ? 'bg-green-500' : 'bg-neutral-500'}`} />
@@ -214,7 +222,7 @@ export function CalibrationPanel() {
                         {jointCal.maxLimit}
                         ]
                       </span>
-                      <span className={`rounded px-1 text-[10px] ${jointCal.direction === 1 ? 'bg-blue-600' : 'bg-purple-600'}`}>
+                      <span className={`rounded px-1 text-[10px] ${jointCal.direction === 1 ? 'bg-primary-500/70' : 'bg-neutral-600/70'}`}>
                         {jointCal.direction === 1 ? '+' : '-'}
                       </span>
                       <svg
@@ -226,22 +234,22 @@ export function CalibrationPanel() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                       </svg>
                     </div>
-                  </button>
+                  </Button>
 
                   {/* Expanded content */}
                   {isExpanded && (
-                    <div className="border-t border-neutral-600 p-2 pt-0 space-y-2">
+                    <div className="border-t border-neutral-800/70 p-2 pt-0 space-y-2">
                       {/* Position info */}
                       <div className="grid grid-cols-3 gap-1 text-xs">
-                        <div className="rounded bg-neutral-800 p-1.5">
+                        <div className="rounded bg-neutral-900/70 p-1.5">
                           <span className="text-neutral-400">Raw: </span>
                           <span className="text-white font-mono">{rawPos ?? '---'}</span>
                         </div>
-                        <div className="rounded bg-neutral-800 p-1.5">
+                        <div className="rounded bg-neutral-900/70 p-1.5">
                           <span className="text-neutral-400">Zero: </span>
-                          <span className="text-blue-400 font-mono">{jointCal.zeroOffset}</span>
+                          <span className="text-primary-300 font-mono">{jointCal.zeroOffset}</span>
                         </div>
-                        <div className="rounded bg-neutral-800 p-1.5">
+                        <div className="rounded bg-neutral-900/70 p-1.5">
                           <span className="text-neutral-400">Cal: </span>
                           <span className="text-green-400 font-mono">{Math.round(calibratedPos)}</span>
                         </div>
@@ -250,47 +258,50 @@ export function CalibrationPanel() {
                       {/* Direction toggle */}
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-neutral-400">Direction:</span>
-                        <button
+                        <Button
                           onClick={() => setJointDirection(config.name, jointCal.direction === 1 ? -1 : 1)}
-                          className={`rounded px-2 py-1 text-xs transition-colors ${
-                            jointCal.direction === 1
-                              ? 'bg-blue-600 hover:bg-blue-700'
-                              : 'bg-purple-600 hover:bg-purple-700'
-                          } text-white`}
+                          size="sm"
+                          variant={jointCal.direction === 1 ? 'primary' : 'secondary'}
                         >
                           {jointCal.direction === 1 ? 'Normal (+1)' : 'Inverted (-1)'}
-                        </button>
+                        </Button>
                       </div>
 
                       {/* Individual controls */}
                       <div className="flex gap-1">
-                        <button
+                        <Button
                           onClick={() => setZeroPosition(config.name)}
                           disabled={!isConnected}
-                          className="flex-1 rounded bg-blue-600 px-2 py-1 text-xs text-white transition-colors disabled:cursor-not-allowed hover:bg-blue-700 disabled:opacity-50"
+                          className="flex-1"
+                          size="sm"
                         >
                           Set Zero
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           onClick={() => recordMinLimit(config.name)}
                           disabled={!isConnected}
-                          className="flex-1 rounded bg-orange-600 px-2 py-1 text-xs text-white transition-colors disabled:cursor-not-allowed hover:bg-orange-700 disabled:opacity-50"
+                          className="flex-1"
+                          size="sm"
+                          variant="caution"
                         >
                           Min
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           onClick={() => recordMaxLimit(config.name)}
                           disabled={!isConnected}
-                          className="flex-1 rounded bg-orange-600 px-2 py-1 text-xs text-white transition-colors disabled:cursor-not-allowed hover:bg-orange-700 disabled:opacity-50"
+                          className="flex-1"
+                          size="sm"
+                          variant="caution"
                         >
                           Max
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           onClick={() => resetCalibration(config.name)}
-                          className="rounded bg-red-600/50 px-2 py-1 text-xs text-white transition-colors hover:bg-red-600"
+                          size="sm"
+                          variant="danger"
                         >
                           Reset
-                        </button>
+                        </Button>
                       </div>
 
                       {/* Dead zone */}
@@ -299,24 +310,24 @@ export function CalibrationPanel() {
                           <span className="text-neutral-400">Dead Zone</span>
                           <span className="text-neutral-400 font-mono">{jointCal.deadZone}</span>
                         </div>
-                        <input
-                          type="range"
+                        <Slider
                           min={0}
                           max={100}
                           step={1}
                           value={jointCal.deadZone}
-                          onChange={e => setDeadZone(config.name, Number.parseInt(e.target.value))}
-                          className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-neutral-600 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-purple-500"
+                          onValueChange={value => setDeadZone(config.name, Math.round(value))}
+                          ariaLabel={`${config.displayName} dead zone`}
+                          size="sm"
                         />
                       </div>
                     </div>
                   )}
-                </div>
+                </Card>
               )
             })}
           </div>
         )}
       </div>
-    </div>
+    </Card>
   )
 }
