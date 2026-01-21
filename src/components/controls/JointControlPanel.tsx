@@ -33,11 +33,7 @@ export function JointControlPanel() {
 
   return (
     <Card className="p-4 space-y-4" variant="panel">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg text-neutral-100 font-semibold">Joint Control</h2>
-        <ModeSwitch />
-      </div>
-
+      <ModeSwitch />
       {/* Mode description */}
       <div className="text-xs text-neutral-500">
         {isControlMode

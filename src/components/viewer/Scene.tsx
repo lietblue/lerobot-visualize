@@ -42,7 +42,7 @@ export function Scene() {
         cellColor="#6e6e6e"
         sectionSize={0.5}
         sectionThickness={1}
-        sectionColor="#9d4b4b"
+        sectionColor="#515151"
         fadeDistance={10}
         fadeStrength={1}
         followCamera={false}

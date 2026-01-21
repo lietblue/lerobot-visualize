@@ -7,15 +7,15 @@ import { Button, Card, SelectTab } from '@/components/foundation'
 
 export type AppTab = 'control' | 'calibration'
 
-type LeftPanelProps = {
+interface LeftPanelProps {
   activeTab: AppTab
   onTabChange: (value: AppTab) => void
 }
 
 export function LeftPanel({ activeTab, onTabChange }: LeftPanelProps) {
   return (
-    <Panel defaultSize={22} minSize={16}>
-      <div className="h-full w-full rounded-xl bg-neutral-50/85 text-neutral-900 shadow-2xl backdrop-blur-md dark:bg-neutral-900/85 dark:text-neutral-50">
+    <Panel defaultSize={16} minSize={16}>
+      <div className="h-full w-full rounded-xl bg-neutral-50/80 text-neutral-900 shadow-2xl backdrop-blur-md dark:bg-neutral-950/80 dark:text-neutral-50">
         <div className="h-full flex flex-col gap-4 overflow-hidden p-4">
           <div className="border-b border-neutral-200/70 pb-3 dark:border-neutral-800/80">
             <h1 className="text-xl font-semibold">SO-ARM101</h1>

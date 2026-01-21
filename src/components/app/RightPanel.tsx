@@ -4,8 +4,8 @@ import { Button, Card } from '@/components/foundation'
 
 export function RightPanel() {
   return (
-    <Panel defaultSize={22} minSize={16}>
-      <div className="h-full w-full rounded-xl bg-neutral-50/85 text-neutral-900 shadow-2xl backdrop-blur-md dark:bg-neutral-900/85 dark:text-neutral-50">
+    <Panel defaultSize={16} minSize={16}>
+      <div className="h-full w-full rounded-xl bg-neutral-50 text-neutral-900 shadow-2xl backdrop-blur-md dark:bg-neutral-950 dark:text-neutral-50">
         <div className="h-full flex flex-col gap-4 overflow-hidden p-4">
           <div className="text-xs text-neutral-400 tracking-[0.2em] uppercase dark:text-neutral-500">
             Robot State

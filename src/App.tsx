@@ -23,16 +23,12 @@ function App() {
         <RobotViewer eventSource={viewportRef as RefObject<HTMLElement | null>} />
       </div>
 
-      <div ref={uiLayerRef} className="relative h-full w-full p-3">
-        <PanelGroup direction="horizontal" className="h-full w-full gap-3">
+      <div ref={uiLayerRef} className="relative h-full w-full p-4">
+        <PanelGroup direction="horizontal" className="h-full w-full">
           <LeftPanel activeTab={activeTab} onTabChange={setActiveTab} />
-
-          <PanelResizeHandle className="w-2 rounded-full bg-neutral-200/60 dark:bg-neutral-800/70 hover:bg-neutral-300/80 dark:hover:bg-neutral-700/80" />
-
+          <PanelResizeHandle className="w-2 rounded-full transition-all duration-250 ease-in-out" />
           <ViewportPanel viewportRef={viewportRef} />
-
-          <PanelResizeHandle className="w-2 rounded-full bg-neutral-200/60 dark:bg-neutral-800/70 hover:bg-neutral-300/80 dark:hover:bg-neutral-700/80" />
-
+          <PanelResizeHandle className="w-2 rounded-full transition-all duration-250 ease-in-out" />
           <RightPanel />
         </PanelGroup>
 

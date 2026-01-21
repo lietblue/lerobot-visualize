@@ -74,8 +74,8 @@ export function RobotViewer({ eventSource }: RobotViewerProps) {
         eventSource={resolvedEventSource}
         eventPrefix="client"
       >
-        <color attach="background" args={['#1a1a2e']} />
-        <fog attach="fog" args={['#1a1a2e', 2, 10]} />
+        <color attach="background" args={['#171717']} />
+        <fog attach="fog" args={['#171717', 2, 10]} />
 
         <Suspense fallback={<LoadingFallback />}>
           <Scene />
