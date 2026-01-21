@@ -1,12 +1,13 @@
-import type { JointConfig, JointName, MotorId, JointsState, TargetPositions, JointCalibration, TorqueState, CalibrationProfile, CalibrationStore } from '@/types/robot';
-import { JOINT_NAMES } from '@/types/robot';
+import type { CalibrationProfile, CalibrationStore, JointCalibration, JointConfig, JointName, JointsState, MotorId, TargetPositions, TorqueState } from '@/types/robot'
+
+import { JOINT_NAMES } from '@/types/robot'
 
 // ========== Servo Unit Constants ==========
 // Raw servo units: 0-4095 (12-bit)
-export const SERVO_CENTER = 2048;
-export const SERVO_RANGE = 4096;
-export const SERVO_MIN = 0;
-export const SERVO_MAX = 4095;
+export const SERVO_CENTER = 2048
+export const SERVO_RANGE = 4096
+export const SERVO_MIN = 0
+export const SERVO_MAX = 4095
 
 // Joint configurations based on the official URDF
 export const JOINT_CONFIGS: JointConfig[] = [
@@ -58,7 +59,7 @@ export const JOINT_CONFIGS: JointConfig[] = [
     upperLimit: 1.74533,
     defaultPosition: 0,
   },
-];
+]
 
 // Motor ID to Joint Name mapping
 export const MOTOR_TO_JOINT: Record<MotorId, JointName> = {
@@ -68,7 +69,7 @@ export const MOTOR_TO_JOINT: Record<MotorId, JointName> = {
   4: 'wrist_flex',
   5: 'wrist_roll',
   6: 'gripper',
-};
+}
 
 // Joint Name to Motor ID mapping
 export const JOINT_TO_MOTOR: Record<JointName, MotorId> = {
@@ -78,16 +79,16 @@ export const JOINT_TO_MOTOR: Record<JointName, MotorId> = {
   wrist_flex: 4,
   wrist_roll: 5,
   gripper: 6,
-};
+}
 
 // Get joint config by name
 export function getJointConfig(name: JointName): JointConfig | undefined {
-  return JOINT_CONFIGS.find(config => config.name === name);
+  return JOINT_CONFIGS.find(config => config.name === name)
 }
 
 // Get joint config by motor ID
 export function getJointConfigByMotorId(motorId: MotorId): JointConfig | undefined {
-  return JOINT_CONFIGS.find(config => config.motorId === motorId);
+  return JOINT_CONFIGS.find(config => config.motorId === motorId)
 }
 
 // Default joints state
@@ -98,7 +99,7 @@ export const DEFAULT_JOINTS_STATE: JointsState = {
   wrist_flex: { position: 0, velocity: 0, load: 0 },
   wrist_roll: { position: 0, velocity: 0, load: 0 },
   gripper: { position: 0, velocity: 0, load: 0 },
-};
+}
 
 // Default target positions
 export const DEFAULT_TARGET_POSITIONS: TargetPositions = {
@@ -108,23 +109,23 @@ export const DEFAULT_TARGET_POSITIONS: TargetPositions = {
   wrist_flex: 0,
   wrist_roll: 0,
   gripper: 0,
-};
+}
 
 // Default WebSocket URL
-export const DEFAULT_WS_URL = 'ws://localhost:8080';
+export const DEFAULT_WS_URL = 'ws://localhost:8080'
 
 // Update interval for subscription (ms)
-export const DEFAULT_UPDATE_INTERVAL = 50;
+export const DEFAULT_UPDATE_INTERVAL = 50
 
 // Default calibration for a single joint (now includes direction)
 export const DEFAULT_JOINT_CALIBRATION: JointCalibration = {
-  zeroOffset: SERVO_CENTER,  // Center position (2048)
+  zeroOffset: SERVO_CENTER, // Center position (2048)
   minLimit: SERVO_MIN,
   maxLimit: SERVO_MAX,
-  deadZone: 10,              // ~0.6 degrees in raw units
+  deadZone: 10, // ~0.6 degrees in raw units
   direction: 1,
   isCalibrated: false,
-};
+}
 
 // Default motor mapping (standard SO-ARM101 configuration)
 export const DEFAULT_MOTOR_MAPPING: Record<number, JointName> = {
@@ -134,37 +135,37 @@ export const DEFAULT_MOTOR_MAPPING: Record<number, JointName> = {
   4: 'wrist_flex',
   5: 'wrist_roll',
   6: 'gripper',
-};
+}
 
 // Create default joint calibration for all joints
 function createDefaultJointsCalibration(): Record<JointName, JointCalibration> {
-  const joints: Record<string, JointCalibration> = {};
+  const joints: Record<string, JointCalibration> = {}
   for (const name of JOINT_NAMES) {
-    joints[name] = { ...DEFAULT_JOINT_CALIBRATION };
+    joints[name] = { ...DEFAULT_JOINT_CALIBRATION }
   }
-  return joints as Record<JointName, JointCalibration>;
+  return joints as Record<JointName, JointCalibration>
 }
 
 // Create a default calibration profile
 export function createDefaultProfile(name: string = 'default'): CalibrationProfile {
-  const now = Date.now();
+  const now = Date.now()
   return {
     name,
     createdAt: now,
     updatedAt: now,
     motorMapping: { ...DEFAULT_MOTOR_MAPPING },
     joints: createDefaultJointsCalibration(),
-  };
+  }
 }
 
 // Default calibration store with one default profile
 export const DEFAULT_CALIBRATION_STORE: CalibrationStore = {
   profiles: [createDefaultProfile('default')],
   activeProfileName: 'default',
-};
+}
 
 // LocalStorage key for calibration profiles
-export const CALIBRATION_STORAGE_KEY = 'so_arm101_calibration_profiles';
+export const CALIBRATION_STORAGE_KEY = 'so_arm101_calibration_profiles'
 
 // Default torque state (all locked)
 export const DEFAULT_TORQUE_STATE: TorqueState = {
@@ -174,4 +175,4 @@ export const DEFAULT_TORQUE_STATE: TorqueState = {
   wrist_flex: true,
   wrist_roll: true,
   gripper: true,
-};
+}

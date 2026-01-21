@@ -1,50 +1,55 @@
-import { useCallback } from 'react';
-import { useRobotStore } from '@/stores/robotStore';
-import { useWebSocket } from '@/hooks/useWebSocket';
-import { JOINT_CONFIGS } from '@/constants/robot';
-import { ModeSwitch } from './ModeSwitch';
-import { JointSlider } from './JointSlider';
-import { SpeedSlider } from './SpeedSlider';
-import type { JointName } from '@/types/robot';
+import type { JointName } from '@/types/robot'
+
+import { useCallback } from 'react'
+
+import { JOINT_CONFIGS } from '@/constants/robot'
+import { useWebSocket } from '@/hooks/useWebSocket'
+import { useRobotStore } from '@/stores/robotStore'
+
+import { JointSlider } from './JointSlider'
+import { ModeSwitch } from './ModeSwitch'
+import { SpeedSlider } from './SpeedSlider'
 
 export function JointControlPanel() {
-  const joints = useRobotStore((state) => state.joints);
-  const targetPositions = useRobotStore((state) => state.targetPositions);
-  const mode = useRobotStore((state) => state.mode);
-  const connectionStatus = useRobotStore((state) => state.connectionStatus);
-  const setTargetPosition = useRobotStore((state) => state.setTargetPosition);
+  const joints = useRobotStore(state => state.joints)
+  const targetPositions = useRobotStore(state => state.targetPositions)
+  const mode = useRobotStore(state => state.mode)
+  const connectionStatus = useRobotStore(state => state.connectionStatus)
+  const setTargetPosition = useRobotStore(state => state.setTargetPosition)
 
-  const { setJointPosition } = useWebSocket();
+  const { setJointPosition } = useWebSocket()
 
-  const isConnected = connectionStatus === 'connected';
-  const isControlMode = mode === 'control';
+  const isConnected = connectionStatus === 'connected'
+  const isControlMode = mode === 'control'
 
   const handlePositionChange = useCallback(
     (joint: JointName, position: number) => {
-      setTargetPosition(joint, position);
-      setJointPosition(joint, position);
+      setTargetPosition(joint, position)
+      setJointPosition(joint, position)
     },
-    [setTargetPosition, setJointPosition]
-  );
+    [setTargetPosition, setJointPosition],
+  )
 
   return (
-    <div className="bg-neutral-800 rounded-lg p-4 space-y-4">
+    <div className="rounded-lg bg-neutral-800 p-4 space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-white">Joint Control</h2>
+        <h2 className="text-lg text-white font-semibold">Joint Control</h2>
         <ModeSwitch />
       </div>
 
       {/* Mode description */}
       <div className="text-xs text-neutral-500">
-        {isControlMode ? (
-          <span className="text-orange-400">
-            Control mode: Drag sliders to move the robot
-          </span>
-        ) : (
-          <span className="text-blue-400">
-            Read-only mode: Displaying live robot positions
-          </span>
-        )}
+        {isControlMode
+          ? (
+              <span className="text-orange-400">
+                Control mode: Drag sliders to move the robot
+              </span>
+            )
+          : (
+              <span className="text-blue-400">
+                Read-only mode: Displaying live robot positions
+              </span>
+            )}
       </div>
 
       {/* Speed slider */}
@@ -52,7 +57,7 @@ export function JointControlPanel() {
 
       {/* Joint sliders */}
       <div className="space-y-4">
-        {JOINT_CONFIGS.map((config) => (
+        {JOINT_CONFIGS.map(config => (
           <JointSlider
             key={config.name}
             config={config}
@@ -70,16 +75,15 @@ export function JointControlPanel() {
         <button
           onClick={() => {
             JOINT_CONFIGS.forEach((config) => {
-              handlePositionChange(config.name, 0);
-            });
+              handlePositionChange(config.name, 0)
+            })
           }}
           disabled={!isConnected}
-          className="w-full py-2 px-4 bg-neutral-700 hover:bg-neutral-600 text-white rounded-md
-                     text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full rounded-md bg-neutral-700 px-4 py-2 text-sm text-white transition-colors disabled:cursor-not-allowed hover:bg-neutral-600 disabled:opacity-50"
         >
           Reset All Joints to Zero
         </button>
       )}
     </div>
-  );
+  )
 }

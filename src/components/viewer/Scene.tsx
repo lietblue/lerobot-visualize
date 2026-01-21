@@ -1,17 +1,18 @@
-import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { OrbitControls, Grid, Environment } from '@react-three/drei';
-import * as THREE from 'three';
+import type * as THREE from 'three'
+
+import { Environment, Grid, OrbitControls } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
+import { useRef } from 'react'
 
 export function Scene() {
-  const lightRef = useRef<THREE.DirectionalLight>(null);
+  const lightRef = useRef<THREE.DirectionalLight>(null)
 
   useFrame(({ camera }) => {
     // Make the light follow the camera for consistent lighting
     if (lightRef.current) {
-      lightRef.current.position.copy(camera.position);
+      lightRef.current.position.copy(camera.position)
     }
-  });
+  })
 
   return (
     <>
@@ -65,5 +66,5 @@ export function Scene() {
         dampingFactor={0.05}
       />
     </>
-  );
+  )
 }
