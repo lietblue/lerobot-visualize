@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 
-import type { AppTab } from '@/components/app/LeftPanel'
+import type { AppTab } from '@/components/app/RightPanel'
 
 import { useRef, useState } from 'react'
 import { PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
@@ -25,11 +25,11 @@ function App() {
 
       <div ref={uiLayerRef} className="relative h-full w-full p-4">
         <PanelGroup direction="horizontal" className="h-full w-full">
-          <LeftPanel activeTab={activeTab} onTabChange={setActiveTab} />
+          <LeftPanel />
           <PanelResizeHandle className="w-2 rounded-full transition-all duration-250 ease-in-out" />
           <ViewportPanel viewportRef={viewportRef} />
           <PanelResizeHandle className="w-2 rounded-full transition-all duration-250 ease-in-out" />
-          <RightPanel activeTab={activeTab} />
+          <RightPanel activeTab={activeTab} onTabChange={setActiveTab} />
         </PanelGroup>
 
         <FloatingWidgetsLayer containerRef={uiLayerRef} viewportRef={viewportRef} />

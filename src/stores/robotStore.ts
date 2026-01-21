@@ -1,4 +1,4 @@
-import type { CalibrationProfile, CalibrationStore, ConnectionStatus, ControlMode, JointName, JointsState, RobotState, TargetPositions, TorqueState } from '@/types/robot'
+import type { CalibrationProfile, CalibrationStore, ConnectionStatus, ControlMode, JointName, JointsState, RobotEntityKind, RobotState, TargetPositions, TorqueState } from '@/types/robot'
 
 import { create } from 'zustand'
 
@@ -54,6 +54,8 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   // UI selection
   selectedRobotId: null,
   selectedFromScene: false,
+  selectedEntityId: null,
+  selectedEntityKind: null,
 
   // Actions
   setConnectionStatus: (status: ConnectionStatus) =>
@@ -726,18 +728,30 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   },
 
   // ========== Selection ==========
-  selectRobotFromScene: (id: string) =>
-    set((state) => {
-      const isSame = state.selectedRobotId === id && state.selectedFromScene
-      return {
-        selectedRobotId: isSame ? null : id,
-        selectedFromScene: !isSame,
-      }
-    }),
-
   clearRobotSelection: () =>
     set({
       selectedRobotId: null,
       selectedFromScene: false,
+      selectedEntityId: null,
+      selectedEntityKind: null,
+    }),
+
+  selectEntityFromScene: (robotId: string, entityId: string, kind: RobotEntityKind) =>
+    set((state) => {
+      const isSame = state.selectedEntityId === entityId && state.selectedFromScene
+      return {
+        selectedRobotId: isSame ? null : robotId,
+        selectedFromScene: !isSame,
+        selectedEntityId: isSame ? null : entityId,
+        selectedEntityKind: isSame ? null : kind,
+      }
+    }),
+
+  selectEntityFromUi: (robotId: string, entityId: string, kind: RobotEntityKind) =>
+    set({
+      selectedRobotId: robotId,
+      selectedFromScene: false,
+      selectedEntityId: entityId,
+      selectedEntityKind: kind,
     }),
 }))

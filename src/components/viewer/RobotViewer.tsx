@@ -6,8 +6,8 @@ import { Suspense } from 'react'
 
 import * as THREE from 'three'
 
+import { DEFAULT_ROBOT_ID } from '@/constants/robotEntities'
 import { useURDFLoader } from '@/hooks/useURDFLoader'
-import { ROBOT_LIST } from '@/constants/robots'
 import { useRobotStore } from '@/stores/robotStore'
 
 import { RobotModel } from './RobotModel'
@@ -60,7 +60,7 @@ function RobotContent() {
   return (
     <RobotModel
       robot={robot}
-      robotId={ROBOT_LIST[0]?.id ?? 'so-arm101'}
+      robotId={DEFAULT_ROBOT_ID}
     />
   )
 }

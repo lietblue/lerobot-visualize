@@ -56,6 +56,9 @@ export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'er
 // Control mode
 export type ControlMode = 'readonly' | 'control'
 
+// Robot entity selection
+export type RobotEntityKind = 'robot' | 'group' | 'part' | 'motion-input' | 'sensor'
+
 // Calibration data for a single joint
 export interface JointCalibration {
   zeroOffset: number // Raw position that should be treated as zero
@@ -129,6 +132,8 @@ export interface RobotState {
   // UI selection
   selectedRobotId: string | null
   selectedFromScene: boolean
+  selectedEntityId: string | null
+  selectedEntityKind: RobotEntityKind | null
 
   // Actions
   setConnectionStatus: (status: ConnectionStatus) => void
@@ -182,6 +187,7 @@ export interface RobotState {
   getJointForMotorId: (motorId: number) => JointName | undefined
 
   // Selection helpers
-  selectRobotFromScene: (id: string) => void
   clearRobotSelection: () => void
+  selectEntityFromScene: (robotId: string, entityId: string, kind: RobotEntityKind) => void
+  selectEntityFromUi: (robotId: string, entityId: string, kind: RobotEntityKind) => void
 }

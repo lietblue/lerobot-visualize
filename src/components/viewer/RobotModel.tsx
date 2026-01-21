@@ -4,9 +4,11 @@ import type { JointName } from '@/types/robot'
 
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
+
 import * as THREE from 'three'
 
 import { JOINT_CONFIGS } from '@/constants/robot'
+import { DEFAULT_ARM_ENTITY_ID } from '@/constants/robotEntities'
 import { useRobotStore } from '@/stores/robotStore'
 
 interface RobotModelProps {
@@ -22,11 +24,10 @@ export function RobotModel({ robot, robotId }: RobotModelProps) {
   const joints = useRobotStore(state => state.joints)
   const mode = useRobotStore(state => state.mode)
   const targetPositions = useRobotStore(state => state.targetPositions)
-  const selectedRobotId = useRobotStore(state => state.selectedRobotId)
-  const selectedFromScene = useRobotStore(state => state.selectedFromScene)
-  const selectRobotFromScene = useRobotStore(state => state.selectRobotFromScene)
+  const selectedEntityId = useRobotStore(state => state.selectedEntityId)
+  const selectEntityFromScene = useRobotStore(state => state.selectEntityFromScene)
 
-  const isSelected = selectedFromScene && selectedRobotId === robotId
+  const isSelected = selectedEntityId === DEFAULT_ARM_ENTITY_ID
 
   // Initialize joint positions when the robot is ready
   useEffect(() => {
@@ -106,7 +107,7 @@ export function RobotModel({ robot, robotId }: RobotModelProps) {
         object={robot}
         onPointerDown={(event) => {
           event.stopPropagation()
-          selectRobotFromScene(robotId)
+          selectEntityFromScene(robotId, DEFAULT_ARM_ENTITY_ID, 'part')
         }}
       />
     </group>
