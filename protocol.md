@@ -282,28 +282,28 @@ Error response.
 
 ```typescript
 // Joint names
-type JointName =
-  | 'shoulder_pan'
-  | 'shoulder_lift'
-  | 'elbow_flex'
-  | 'wrist_flex'
-  | 'wrist_roll'
-  | 'gripper';
+type JointName
+  = | 'shoulder_pan'
+    | 'shoulder_lift'
+    | 'elbow_flex'
+    | 'wrist_flex'
+    | 'wrist_roll'
+    | 'gripper'
 
 // Motor IDs
-type MotorId = 1 | 2 | 3 | 4 | 5 | 6;
+type MotorId = 1 | 2 | 3 | 4 | 5 | 6
 
 // Joint state
 interface JointState {
-  position: number;
-  velocity: number;
-  load: number;
-  torqueEnabled?: boolean;
+  position: number
+  velocity: number
+  load: number
+  torqueEnabled?: boolean
 }
 
 // All joints state
-type JointsState = Record<JointName, JointState>;
+type JointsState = Record<JointName, JointState>
 
 // Target positions
-type TargetPositions = Record<JointName, number>;
+type TargetPositions = Record<JointName, number>
 ```
