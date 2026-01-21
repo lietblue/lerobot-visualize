@@ -78,9 +78,9 @@ export function CalibrationPanel() {
   )
 
   return (
-    <section className="p-4">
+    <section className="my-2">
+      <h2 className="text-lg text-neutral-100 font-semibold">Calibration</h2>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg text-neutral-100 font-semibold">Calibration</h2>
         <Button
           onClick={saveCalibration}
           size="sm"
@@ -244,7 +244,7 @@ export function CalibrationPanel() {
 
                     {/* Expanded content */}
                     {isExpanded && (
-                      <div className="mt-2 space-y-2 border-t border-neutral-800/70 pt-2">
+                      <div className="mt-2 border-t border-neutral-800/70 pt-2 space-y-2">
                         {/* Position info */}
                         <div className="grid grid-cols-3 gap-1 text-xs">
                           <div className="rounded bg-neutral-900/70 p-1.5">

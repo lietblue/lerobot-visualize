@@ -25,7 +25,6 @@ export function RobotArmPanel({ name, children }: RobotArmPanelProps) {
       </div>
 
       <ConnectionPanel />
-
       {children}
     </div>
   )

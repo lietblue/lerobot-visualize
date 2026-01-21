@@ -38,6 +38,7 @@ export function JointControlPanel({ className, ...props }: JointControlPanelProp
 
   return (
     <section className={cn(className)} {...props}>
+      <h2 className="text-lg text-neutral-100 font-semibold">Control</h2>
       <div className="divide-y divide-neutral-800/60">
         <div className="py-4 space-y-3 first:pt-0">
           <ModeSwitch />
