@@ -56,7 +56,7 @@ export function CalibrationPanel() {
   const SectionHeader = ({ title, section }: { title: string; section: string }) => (
     <button
       onClick={() => toggleSection(section)}
-      className="w-full flex items-center justify-between text-sm font-medium text-white hover:text-gray-300 transition-colors"
+      className="w-full flex items-center justify-between text-sm font-medium text-white hover:text-neutral-300 transition-colors"
     >
       <span>{title}</span>
       <svg
@@ -71,7 +71,7 @@ export function CalibrationPanel() {
   );
 
   return (
-    <div className="bg-gray-800 rounded-lg p-4 space-y-4">
+    <div className="bg-neutral-800 rounded-lg p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-white">Calibration</h2>
         <button
@@ -86,13 +86,13 @@ export function CalibrationPanel() {
       <ProfileManager />
 
       {/* Motor Mapping */}
-      <div className="bg-gray-700 rounded-lg p-3 space-y-2">
+      <div className="bg-neutral-700 rounded-lg p-3 space-y-2">
         <SectionHeader title="Motor Mapping" section="mapping" />
         {expandedSections.has('mapping') && <MotorMappingPanel />}
       </div>
 
       {/* Global Zero Setting */}
-      <div className="bg-gray-700 rounded-lg p-3 space-y-2">
+      <div className="bg-neutral-700 rounded-lg p-3 space-y-2">
         <SectionHeader title="Zero Position" section="zero" />
         {expandedSections.has('zero') && (
           <button
@@ -107,11 +107,11 @@ export function CalibrationPanel() {
       </div>
 
       {/* Global Limit Recording */}
-      <div className="bg-gray-700 rounded-lg p-3 space-y-2">
+      <div className="bg-neutral-700 rounded-lg p-3 space-y-2">
         <SectionHeader title="Record Limits" section="limits" />
         {expandedSections.has('limits') && (
           <>
-            <p className="text-xs text-gray-400 pt-2">Move robot to limit position, then click Record</p>
+            <p className="text-xs text-neutral-400 pt-2">Move robot to limit position, then click Record</p>
             <div className="flex gap-2">
               <button
                 onClick={recordAllMinLimits}
@@ -135,13 +135,13 @@ export function CalibrationPanel() {
       </div>
 
       {/* Global Dead Zone */}
-      <div className="bg-gray-700 rounded-lg p-3 space-y-2">
+      <div className="bg-neutral-700 rounded-lg p-3 space-y-2">
         <SectionHeader title="Dead Zone (All Joints)" section="deadzone" />
         {expandedSections.has('deadzone') && (
           <>
             <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-gray-400">Raw units</span>
-              <span className="text-xs text-gray-400">{globalDeadZone}</span>
+              <span className="text-xs text-neutral-400">Raw units</span>
+              <span className="text-xs text-neutral-400">{globalDeadZone}</span>
             </div>
             <input
               type="range"
@@ -150,7 +150,7 @@ export function CalibrationPanel() {
               step={1}
               value={globalDeadZone}
               onChange={(e) => handleGlobalDeadZoneChange(parseInt(e.target.value))}
-              className="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer
+              className="w-full h-2 bg-neutral-600 rounded-lg appearance-none cursor-pointer
                          [&::-webkit-slider-thumb]:appearance-none
                          [&::-webkit-slider-thumb]:w-4
                          [&::-webkit-slider-thumb]:h-4
@@ -190,31 +190,31 @@ export function CalibrationPanel() {
               const isExpanded = expandedJoint === config.name;
 
               return (
-                <div key={config.name} className="bg-gray-700 rounded overflow-hidden">
+                <div key={config.name} className="bg-neutral-700 rounded overflow-hidden">
                   {/* Joint header */}
                   <button
                     onClick={() => toggleJoint(config.name)}
-                    className="w-full p-2 flex items-center justify-between hover:bg-gray-600 transition-colors"
+                    className="w-full p-2 flex items-center justify-between hover:bg-neutral-600 transition-colors"
                   >
                     <div className="flex items-center gap-2">
-                      <span className={`w-2 h-2 rounded-full ${jointCal.isCalibrated ? 'bg-green-500' : 'bg-gray-500'}`} />
+                      <span className={`w-2 h-2 rounded-full ${jointCal.isCalibrated ? 'bg-green-500' : 'bg-neutral-500'}`} />
                       <span className="text-xs font-medium text-white">{config.displayName}</span>
                       {motorId && (
-                        <span className="text-[10px] text-gray-500">M{motorId}</span>
+                        <span className="text-[10px] text-neutral-500">M{motorId}</span>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-gray-400">
+                      <span className="text-xs font-mono text-neutral-400">
                         {rawPos !== undefined ? rawPos : '---'}
                       </span>
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-neutral-500">
                         [{jointCal.minLimit}, {jointCal.maxLimit}]
                       </span>
                       <span className={`text-[10px] px-1 rounded ${jointCal.direction === 1 ? 'bg-blue-600' : 'bg-purple-600'}`}>
                         {jointCal.direction === 1 ? '+' : '-'}
                       </span>
                       <svg
-                        className={`w-3 h-3 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                        className={`w-3 h-3 text-neutral-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -226,26 +226,26 @@ export function CalibrationPanel() {
 
                   {/* Expanded content */}
                   {isExpanded && (
-                    <div className="p-2 pt-0 space-y-2 border-t border-gray-600">
+                    <div className="p-2 pt-0 space-y-2 border-t border-neutral-600">
                       {/* Position info */}
                       <div className="grid grid-cols-3 gap-1 text-xs">
-                        <div className="bg-gray-800 p-1.5 rounded">
-                          <span className="text-gray-400">Raw: </span>
+                        <div className="bg-neutral-800 p-1.5 rounded">
+                          <span className="text-neutral-400">Raw: </span>
                           <span className="text-white font-mono">{rawPos ?? '---'}</span>
                         </div>
-                        <div className="bg-gray-800 p-1.5 rounded">
-                          <span className="text-gray-400">Zero: </span>
+                        <div className="bg-neutral-800 p-1.5 rounded">
+                          <span className="text-neutral-400">Zero: </span>
                           <span className="text-blue-400 font-mono">{jointCal.zeroOffset}</span>
                         </div>
-                        <div className="bg-gray-800 p-1.5 rounded">
-                          <span className="text-gray-400">Cal: </span>
+                        <div className="bg-neutral-800 p-1.5 rounded">
+                          <span className="text-neutral-400">Cal: </span>
                           <span className="text-green-400 font-mono">{Math.round(calibratedPos)}</span>
                         </div>
                       </div>
 
                       {/* Direction toggle */}
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-gray-400">Direction:</span>
+                        <span className="text-xs text-neutral-400">Direction:</span>
                         <button
                           onClick={() => setJointDirection(config.name, jointCal.direction === 1 ? -1 : 1)}
                           className={`px-2 py-1 text-xs rounded transition-colors ${
@@ -296,8 +296,8 @@ export function CalibrationPanel() {
                       {/* Dead zone */}
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-gray-400">Dead Zone</span>
-                          <span className="text-gray-400 font-mono">{jointCal.deadZone}</span>
+                          <span className="text-neutral-400">Dead Zone</span>
+                          <span className="text-neutral-400 font-mono">{jointCal.deadZone}</span>
                         </div>
                         <input
                           type="range"
@@ -306,7 +306,7 @@ export function CalibrationPanel() {
                           step={1}
                           value={jointCal.deadZone}
                           onChange={(e) => setDeadZone(config.name, parseInt(e.target.value))}
-                          className="w-full h-1.5 bg-gray-600 rounded-lg appearance-none cursor-pointer
+                          className="w-full h-1.5 bg-neutral-600 rounded-lg appearance-none cursor-pointer
                                      [&::-webkit-slider-thumb]:appearance-none
                                      [&::-webkit-slider-thumb]:w-3
                                      [&::-webkit-slider-thumb]:h-3

@@ -68,20 +68,20 @@ export function ProfileManager() {
   };
 
   return (
-    <div className="bg-gray-700 rounded-lg p-3 space-y-3">
+    <div className="bg-neutral-700 rounded-lg p-3 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-medium text-white">Calibration Profiles</h3>
         <div className="flex gap-1">
           <button
             onClick={handleExport}
-            className="px-2 py-1 text-xs bg-gray-600 hover:bg-gray-500 text-white rounded transition-colors"
+            className="px-2 py-1 text-xs bg-neutral-600 hover:bg-neutral-500 text-white rounded transition-colors"
             title="Export profiles"
           >
             Export
           </button>
           <button
             onClick={handleImportClick}
-            className="px-2 py-1 text-xs bg-gray-600 hover:bg-gray-500 text-white rounded transition-colors"
+            className="px-2 py-1 text-xs bg-neutral-600 hover:bg-neutral-500 text-white rounded transition-colors"
             title="Import profiles"
           >
             Import
@@ -109,7 +109,7 @@ export function ProfileManager() {
               className={`flex items-center gap-2 p-2 rounded transition-colors ${
                 isActive
                   ? 'bg-blue-600/30 border border-blue-500'
-                  : 'bg-gray-800 hover:bg-gray-750'
+                  : 'bg-neutral-800 hover:bg-neutral-750'
               }`}
             >
               <button
@@ -126,7 +126,7 @@ export function ProfileManager() {
                     </span>
                   )}
                 </div>
-                <div className="text-[10px] text-gray-500">
+                <div className="text-[10px] text-neutral-500">
                   {summary.calibratedJoints}/{summary.totalJoints} calibrated
                 </div>
               </button>
@@ -141,7 +141,7 @@ export function ProfileManager() {
                   </button>
                   <button
                     onClick={() => setShowDeleteConfirm(null)}
-                    className="px-2 py-1 text-xs bg-gray-600 hover:bg-gray-500 text-white rounded transition-colors"
+                    className="px-2 py-1 text-xs bg-neutral-600 hover:bg-neutral-500 text-white rounded transition-colors"
                   >
                     Cancel
                   </button>
@@ -150,7 +150,7 @@ export function ProfileManager() {
                 <div className="flex gap-1">
                   <button
                     onClick={() => handleDuplicateProfile(profile.name)}
-                    className="p-1 text-gray-400 hover:text-white transition-colors"
+                    className="p-1 text-neutral-400 hover:text-white transition-colors"
                     title="Duplicate"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -165,7 +165,7 @@ export function ProfileManager() {
                   {profiles.length > 1 && (
                     <button
                       onClick={() => setShowDeleteConfirm(profile.name)}
-                      className="p-1 text-gray-400 hover:text-red-400 transition-colors"
+                      className="p-1 text-neutral-400 hover:text-red-400 transition-colors"
                       title="Delete"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -194,8 +194,8 @@ export function ProfileManager() {
             onChange={(e) => setNewProfileName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleCreateProfile()}
             placeholder="Profile name..."
-            className="flex-1 bg-gray-800 text-white text-sm rounded px-2 py-1.5
-                       border border-gray-600 focus:border-blue-500 focus:outline-none"
+            className="flex-1 bg-neutral-800 text-white text-sm rounded px-2 py-1.5
+                       border border-neutral-600 focus:border-blue-500 focus:outline-none"
             autoFocus
           />
           <button
@@ -211,7 +211,7 @@ export function ProfileManager() {
               setIsCreating(false);
               setNewProfileName('');
             }}
-            className="px-3 py-1.5 text-xs bg-gray-600 hover:bg-gray-500 text-white rounded transition-colors"
+            className="px-3 py-1.5 text-xs bg-neutral-600 hover:bg-neutral-500 text-white rounded transition-colors"
           >
             Cancel
           </button>
@@ -219,7 +219,7 @@ export function ProfileManager() {
       ) : (
         <button
           onClick={() => setIsCreating(true)}
-          className="w-full py-2 px-3 bg-gray-600 hover:bg-gray-500 text-white text-sm rounded
+          className="w-full py-2 px-3 bg-neutral-600 hover:bg-neutral-500 text-white text-sm rounded
                      transition-colors flex items-center justify-center gap-2"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

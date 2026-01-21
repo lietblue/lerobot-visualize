@@ -28,14 +28,14 @@ export function JointControlPanel() {
   );
 
   return (
-    <div className="bg-gray-800 rounded-lg p-4 space-y-4">
+    <div className="bg-neutral-800 rounded-lg p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-white">Joint Control</h2>
         <ModeSwitch />
       </div>
 
       {/* Mode description */}
-      <div className="text-xs text-gray-500">
+      <div className="text-xs text-neutral-500">
         {isControlMode ? (
           <span className="text-orange-400">
             Control mode: Drag sliders to move the robot
@@ -74,7 +74,7 @@ export function JointControlPanel() {
             });
           }}
           disabled={!isConnected}
-          className="w-full py-2 px-4 bg-gray-700 hover:bg-gray-600 text-white rounded-md
+          className="w-full py-2 px-4 bg-neutral-700 hover:bg-neutral-600 text-white rounded-md
                      text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Reset All Joints to Zero

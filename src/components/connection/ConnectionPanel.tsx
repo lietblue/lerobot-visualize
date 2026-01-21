@@ -34,7 +34,7 @@ export function ConnectionPanel() {
       case 'error':
         return 'bg-red-500';
       default:
-        return 'bg-gray-500';
+        return 'bg-neutral-500';
     }
   };
 
@@ -52,27 +52,27 @@ export function ConnectionPanel() {
   };
 
   return (
-    <div className="bg-gray-800 rounded-lg p-4 space-y-4">
+    <div className="bg-neutral-800 rounded-lg p-4 space-y-4">
       <h2 className="text-lg font-semibold text-white">Connection</h2>
 
       {/* Status indicator */}
       <div className="flex items-center gap-2">
         <div className={`w-3 h-3 rounded-full ${getStatusColor()}`} />
-        <span className="text-sm text-gray-300">{getStatusText()}</span>
+        <span className="text-sm text-neutral-300">{getStatusText()}</span>
         {isConnected && motorCount > 0 && (
-          <span className="text-xs text-gray-500">({motorCount} motors)</span>
+          <span className="text-xs text-neutral-500">({motorCount} motors)</span>
         )}
       </div>
 
       {/* URL input */}
       <div className="space-y-2">
-        <label className="text-sm text-gray-400">WebSocket URL</label>
+        <label className="text-sm text-neutral-400">WebSocket URL</label>
         <input
           type="text"
           value={wsUrl}
           onChange={(e) => setWsUrl(e.target.value)}
           disabled={isConnected}
-          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white text-sm
+          className="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded-md text-white text-sm
                      focus:outline-none focus:border-blue-500 disabled:opacity-50"
           placeholder="ws://localhost:8080"
         />
@@ -100,18 +100,18 @@ export function ConnectionPanel() {
 
       {/* Torque Control - only show when connected */}
       {isConnected && (
-        <div className="border-t border-gray-700 pt-4 space-y-2">
+        <div className="border-t border-neutral-700 pt-4 space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-medium text-white">Torque Control</h3>
             <span className={`text-xs px-2 py-0.5 rounded ${
               allFree ? 'bg-yellow-600 text-yellow-100' :
               allLocked ? 'bg-green-600 text-green-100' :
-              'bg-gray-600 text-gray-300'
+              'bg-neutral-600 text-neutral-300'
             }`}>
               {allFree ? 'All Free' : allLocked ? 'All Locked' : 'Mixed'}
             </span>
           </div>
-          <p className="text-xs text-gray-400">Release torque to manually move the robot arm</p>
+          <p className="text-xs text-neutral-400">Release torque to manually move the robot arm</p>
           <div className="flex gap-2">
             <button
               onClick={freeupAll}

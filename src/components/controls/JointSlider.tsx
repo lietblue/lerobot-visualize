@@ -40,10 +40,10 @@ export function JointSlider({
     <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-gray-200">{displayName}</span>
-        <div className="flex items-center gap-2 text-xs text-gray-400">
+        <span className="text-sm font-medium text-neutral-200">{displayName}</span>
+        <div className="flex items-center gap-2 text-xs text-neutral-400">
           <span>{formatRadians(displayValue)} rad</span>
-          <span className="text-gray-600">|</span>
+          <span className="text-neutral-600">|</span>
           <span>{radToDeg(displayValue).toFixed(1)}°</span>
         </div>
       </div>
@@ -60,8 +60,8 @@ export function JointSlider({
           disabled={disabled || !isControlMode}
           className={`w-full h-2 rounded-lg appearance-none cursor-pointer
                      ${disabled || !isControlMode
-                       ? 'bg-gray-700 cursor-not-allowed'
-                       : 'bg-gray-600'}
+                       ? 'bg-neutral-700 cursor-not-allowed'
+                       : 'bg-neutral-600'}
                      [&::-webkit-slider-thumb]:appearance-none
                      [&::-webkit-slider-thumb]:w-4
                      [&::-webkit-slider-thumb]:h-4
@@ -70,7 +70,7 @@ export function JointSlider({
                      [&::-webkit-slider-thumb]:cursor-pointer
                      [&::-webkit-slider-thumb]:transition-colors
                      [&::-webkit-slider-thumb]:hover:bg-blue-400
-                     disabled:[&::-webkit-slider-thumb]:bg-gray-500
+                     disabled:[&::-webkit-slider-thumb]:bg-neutral-500
                      disabled:[&::-webkit-slider-thumb]:cursor-not-allowed`}
           style={{
             background: !disabled && !isControlMode
@@ -89,13 +89,13 @@ export function JointSlider({
       </div>
 
       {/* Range labels */}
-      <div className="flex justify-between text-xs text-gray-500">
+      <div className="flex justify-between text-xs text-neutral-500">
         <span>{lowerLimit.toFixed(2)}</span>
         <span>{upperLimit.toFixed(2)}</span>
       </div>
 
       {/* Velocity and load indicators */}
-      <div className="flex items-center gap-4 text-xs text-gray-500">
+      <div className="flex items-center gap-4 text-xs text-neutral-500">
         <span>
           Vel: <span className={currentState.velocity !== 0 ? 'text-yellow-400' : ''}>
             {currentState.velocity.toFixed(2)} rad/s

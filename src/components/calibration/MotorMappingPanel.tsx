@@ -21,9 +21,9 @@ export function MotorMappingPanel() {
   const { motorMapping } = activeProfile;
 
   return (
-    <div className="bg-gray-700 rounded-lg p-3 space-y-3">
+    <div className="bg-neutral-700 rounded-lg p-3 space-y-3">
       <h3 className="text-sm font-medium text-white">Motor ID Mapping</h3>
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-neutral-400">
         Assign each motor ID to its corresponding joint
       </p>
 
@@ -35,16 +35,16 @@ export function MotorMappingPanel() {
           return (
             <div
               key={motorId}
-              className="flex items-center gap-2 bg-gray-800 p-2 rounded"
+              className="flex items-center gap-2 bg-neutral-800 p-2 rounded"
             >
               <div className="flex items-center gap-2 min-w-[80px]">
-                <span className="text-xs font-mono text-gray-400">
+                <span className="text-xs font-mono text-neutral-400">
                   Motor {motorId}
                 </span>
               </div>
 
               <svg
-                className="w-4 h-4 text-gray-500 flex-shrink-0"
+                className="w-4 h-4 text-neutral-500 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -62,8 +62,8 @@ export function MotorMappingPanel() {
                 onChange={(e) =>
                   setMotorMapping(motorId, e.target.value as JointName)
                 }
-                className="flex-1 bg-gray-700 text-white text-xs rounded px-2 py-1.5
-                           border border-gray-600 focus:border-blue-500 focus:outline-none"
+                className="flex-1 bg-neutral-700 text-white text-xs rounded px-2 py-1.5
+                           border border-neutral-600 focus:border-blue-500 focus:outline-none"
               >
                 {JOINT_NAMES.map((joint) => (
                   <option key={joint} value={joint}>
@@ -73,7 +73,7 @@ export function MotorMappingPanel() {
               </select>
 
               <div className="min-w-[60px] text-right">
-                <span className="text-xs font-mono text-gray-500">
+                <span className="text-xs font-mono text-neutral-500">
                   {rawPos !== undefined ? rawPos : '---'}
                 </span>
               </div>
@@ -82,7 +82,7 @@ export function MotorMappingPanel() {
         })}
       </div>
 
-      <p className="text-xs text-gray-500 italic">
+      <p className="text-xs text-neutral-500 italic">
         Tip: Move a joint to see which motor ID changes position
       </p>
     </div>

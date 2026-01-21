@@ -33,15 +33,15 @@ export function ModeSwitch() {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm text-gray-400">Mode:</span>
-      <div className="flex bg-gray-700 rounded-md p-1">
+      <span className="text-sm text-neutral-400">Mode:</span>
+      <div className="flex bg-neutral-700 rounded-md p-1">
         <button
           onClick={() => handleModeChange('readonly')}
           disabled={!isConnected}
           className={`px-3 py-1 text-sm rounded transition-colors
                      ${mode === 'readonly'
                        ? 'bg-blue-600 text-white'
-                       : 'text-gray-300 hover:text-white'}
+                       : 'text-neutral-300 hover:text-white'}
                      disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           Read-only
@@ -52,7 +52,7 @@ export function ModeSwitch() {
           className={`px-3 py-1 text-sm rounded transition-colors
                      ${mode === 'control'
                        ? 'bg-orange-600 text-white'
-                       : 'text-gray-300 hover:text-white'}
+                       : 'text-neutral-300 hover:text-white'}
                      disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           Control
