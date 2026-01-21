@@ -57,17 +57,21 @@ function RobotContent() {
 }
 
 interface RobotViewerProps {
-  eventSource?: HTMLElement | RefObject<HTMLElement>
+  eventSource?: HTMLElement | RefObject<HTMLElement | null>
 }
 
 export function RobotViewer({ eventSource }: RobotViewerProps) {
+  const resolvedEventSource = eventSource && typeof eventSource === 'object' && 'current' in eventSource
+    ? eventSource.current ?? undefined
+    : eventSource
+
   return (
     <div className="h-full w-full overflow-hidden rounded-lg from-neutral-900 to-neutral-800 bg-gradient-to-b">
       <Canvas
         shadows
         camera={{ position: [0.5, 0.5, 0.5], fov: 50 }}
         gl={{ antialias: true, preserveDrawingBuffer: true }}
-        eventSource={eventSource}
+        eventSource={resolvedEventSource}
         eventPrefix="client"
       >
         <color attach="background" args={['#1a1a2e']} />
