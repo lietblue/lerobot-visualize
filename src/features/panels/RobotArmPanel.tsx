@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 
 import { ConnectionPanel } from '@/components/connection/ConnectionPanel'
-import { Button, Card } from '@/components/foundation'
 
 interface RobotArmPanelProps {
   name: string
@@ -10,9 +9,8 @@ interface RobotArmPanelProps {
 
 export function RobotArmPanel({ name, children }: RobotArmPanelProps) {
   return (
-    <Card
-      variant="subtle"
-      className="p-3 space-y-4"
+    <div
+      className="space-y-4"
     >
       <div className="flex items-center justify-between">
         <div>
@@ -28,15 +26,7 @@ export function RobotArmPanel({ name, children }: RobotArmPanelProps) {
 
       <ConnectionPanel />
 
-      <Card variant="subtle" className="p-3 space-y-2">
-        <div className="text-xs text-neutral-500 dark:text-neutral-400">Transport</div>
-        <div className="flex gap-2">
-          <Button variant="secondary-muted" toggled block>WebSocket</Button>
-          <Button variant="secondary-muted" block>Web Serial (soon)</Button>
-        </div>
-      </Card>
-
       {children}
-    </Card>
+    </div>
   )
 }
