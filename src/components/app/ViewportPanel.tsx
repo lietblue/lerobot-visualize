@@ -2,7 +2,7 @@ import type { RefObject } from 'react'
 
 import { Panel } from 'react-resizable-panels'
 
-type ViewportPanelProps = {
+interface ViewportPanelProps {
   viewportRef: RefObject<HTMLDivElement | null>
 }
 

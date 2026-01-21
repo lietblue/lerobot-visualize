@@ -42,8 +42,8 @@ export function SelectTab({
     '--select-tab-padding': size === 'sm' ? '0px' : '0px',
     '--select-tab-gap': '0.25rem',
     '--select-tab-indicator-opacity': activeIndex === -1 ? '0' : '1',
-    padding: 'var(--select-tab-padding)',
-    gap: 'var(--select-tab-gap)',
+    'padding': 'var(--select-tab-padding)',
+    'gap': 'var(--select-tab-gap)',
   } as CSSProperties
 
   return (
