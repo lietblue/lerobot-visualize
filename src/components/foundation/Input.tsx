@@ -16,8 +16,8 @@ export interface InputProps
 }
 
 const variantClasses: Record<InputVariant, string> = {
-  primary: 'bg-neutral-900/70 text-neutral-100 border-neutral-800/80 focus:border-primary-400/50 focus:bg-neutral-900/90',
-  secondary: 'bg-neutral-800/70 text-neutral-100 border-neutral-700/60 focus:border-primary-400/50 focus:bg-neutral-800/90',
+  'primary': 'bg-neutral-900/70 text-neutral-100 border-neutral-800/80 focus:border-primary-400/50 focus:bg-neutral-900/90',
+  'secondary': 'bg-neutral-800/70 text-neutral-100 border-neutral-700/60 focus:border-primary-400/50 focus:bg-neutral-800/90',
   'primary-dimmed': 'bg-neutral-950/60 text-neutral-200 border-neutral-900/60 focus:border-primary-300/40 focus:bg-neutral-900/90',
 }
 

@@ -1,3 +1,5 @@
+import type { RefObject } from 'react'
+
 import { Html } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Suspense } from 'react'
@@ -54,13 +56,19 @@ function RobotContent() {
   return <RobotModel robot={robot} />
 }
 
-export function RobotViewer() {
+interface RobotViewerProps {
+  eventSource?: HTMLElement | RefObject<HTMLElement>
+}
+
+export function RobotViewer({ eventSource }: RobotViewerProps) {
   return (
     <div className="h-full w-full overflow-hidden rounded-lg from-neutral-900 to-neutral-800 bg-gradient-to-b">
       <Canvas
         shadows
         camera={{ position: [0.5, 0.5, 0.5], fov: 50 }}
         gl={{ antialias: true, preserveDrawingBuffer: true }}
+        eventSource={eventSource}
+        eventPrefix="client"
       >
         <color attach="background" args={['#1a1a2e']} />
         <fog attach="fog" args={['#1a1a2e', 2, 10]} />

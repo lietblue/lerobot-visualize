@@ -2,11 +2,11 @@ import type { JointName } from '@/types/robot'
 
 import { useCallback } from 'react'
 
+import { Button, Card } from '@/components/foundation'
 import { JOINT_CONFIGS } from '@/constants/robot'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useRobotStore } from '@/stores/robotStore'
 
-import { Button, Card } from '@/components/foundation'
 import { JointSlider } from './JointSlider'
 import { ModeSwitch } from './ModeSwitch'
 import { SpeedSlider } from './SpeedSlider'

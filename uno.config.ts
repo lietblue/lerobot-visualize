@@ -105,7 +105,9 @@ export function presetWebFontsFonts(provider: 'fontsource' | 'none'): Record<str
 export function sharedUnoConfig() {
   return defineConfig({
     presets: [
-      presetWind3(),
+      presetWind3({
+        dark: 'media',
+      }),
       presetTypography(),
       presetIcons({ scale: 1.2 }),
       presetScrollbar(),

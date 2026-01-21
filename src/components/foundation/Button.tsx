@@ -20,10 +20,10 @@ export interface ButtonProps
 }
 
 const variantClasses: Record<ButtonVariant, { base: string, toggled?: string, nonToggled?: string }> = {
-  primary: {
+  'primary': {
     base: 'rounded-lg backdrop-blur-md bg-primary-500/15 hover:bg-primary-500/20 active:bg-primary-500/30 border-2 border-solid border-primary-500/10 text-primary-50 shadow-sm',
   },
-  secondary: {
+  'secondary': {
     base: 'rounded-lg backdrop-blur-md bg-neutral-800/70 hover:bg-neutral-700/70 active:bg-neutral-700/90 border-2 border-solid border-neutral-700/60 text-neutral-100 shadow-sm',
   },
   'secondary-muted': {
@@ -31,16 +31,16 @@ const variantClasses: Record<ButtonVariant, { base: string, toggled?: string, no
     nonToggled: 'bg-neutral-800/40 hover:bg-neutral-800/70',
     toggled: 'bg-neutral-700/80 text-primary-100 ring-2 ring-primary-300/30',
   },
-  danger: {
+  'danger': {
     base: 'rounded-lg backdrop-blur-md bg-red-500/15 hover:bg-red-500/20 active:bg-red-500/30 border-2 border-solid border-red-500/20 text-red-100 shadow-sm',
   },
-  caution: {
+  'caution': {
     base: 'rounded-lg backdrop-blur-md bg-amber-400/20 hover:bg-amber-400/30 active:bg-amber-400/40 border-2 border-solid border-amber-300/30 text-amber-50 shadow-sm',
   },
-  ghost: {
+  'ghost': {
     base: 'rounded-lg bg-transparent text-neutral-300 hover:bg-neutral-800/60 hover:text-neutral-100',
   },
-  pure: {
+  'pure': {
     base: 'bg-transparent text-neutral-200 hover:text-white px-0 py-0',
   },
 }
