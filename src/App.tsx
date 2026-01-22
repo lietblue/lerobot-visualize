@@ -2,20 +2,28 @@ import type { RefObject } from 'react'
 
 import type { AppTab } from '@/components/app/RightPanel'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 
-import { AddPanelButton } from '@/components/app/AddPanelButton'
+import { BottomToolbar } from '@/components/app/BottomToolbar'
 import { FloatingWidgetsLayer } from '@/components/app/FloatingWidgetsLayer'
 import { LeftPanel } from '@/components/app/LeftPanel'
 import { RightPanel } from '@/components/app/RightPanel'
 import { ViewportPanel } from '@/components/app/ViewportPanel'
 import { RobotViewer } from '@/components/viewer/RobotViewer'
+import { useRobotStore } from '@/stores/robotStore'
 
 function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('control')
   const uiLayerRef = useRef<HTMLDivElement | null>(null)
   const viewportRef = useRef<HTMLDivElement | null>(null)
+  const theme = useRobotStore(state => state.theme)
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    root.style.colorScheme = theme
+  }, [theme])
 
   return (
     <div className="relative h-full w-full overflow-hidden text-neutral-900 dark:text-neutral-50">
@@ -33,7 +41,7 @@ function App() {
         </PanelGroup>
 
         <FloatingWidgetsLayer containerRef={uiLayerRef} viewportRef={viewportRef} />
-        <AddPanelButton />
+        <BottomToolbar />
       </div>
     </div>
   )

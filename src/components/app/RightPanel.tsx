@@ -3,7 +3,7 @@ import { Panel } from 'react-resizable-panels'
 import { CalibrationPanel } from '@/components/calibration/CalibrationPanel'
 import { JointControlPanel } from '@/components/controls/JointControlPanel'
 import { Button, SelectTab } from '@/components/foundation'
-import { DEFAULT_ARM_ENTITY_ID, findEntityById, ROBOT_ENTITY_TREE } from '@/constants/robotEntities'
+import { DEFAULT_ARM_ENTITY_ID, findEntityById } from '@/constants/robotEntities'
 import { RobotArmPanel } from '@/features/panels/RobotArmPanel'
 import { useRobotStore } from '@/stores/robotStore'
 
@@ -17,7 +17,8 @@ export type AppTab = 'control' | 'calibration'
 export function RightPanel({ activeTab, onTabChange }: RightPanelProps) {
   const selectedEntityId = useRobotStore(state => state.selectedEntityId)
   const selectedEntityKind = useRobotStore(state => state.selectedEntityKind)
-  const selectedEntity = selectedEntityId ? findEntityById(ROBOT_ENTITY_TREE, selectedEntityId) : undefined
+  const robotEntities = useRobotStore(state => state.robotEntities)
+  const selectedEntity = selectedEntityId ? findEntityById(robotEntities, selectedEntityId) : undefined
 
   return (
     <Panel defaultSize={16} minSize={16}>

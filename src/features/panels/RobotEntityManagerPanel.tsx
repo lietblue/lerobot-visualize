@@ -1,9 +1,10 @@
-import type { RobotEntityNode } from '@/constants/robotEntities'
-import type { RobotEntityKind } from '@/types/robot'
+import type { RobotEntityKind, RobotEntityNode } from '@/types/robot'
 
 import { Collapsible } from '@base-ui/react/collapsible'
+import { Menu } from '@base-ui/react/menu'
 
 import { cn } from '@/utils/cn'
+import { useRobotStore } from '@/stores/robotStore'
 
 interface RobotEntityManagerPanelProps {
   nodes: RobotEntityNode[]
@@ -158,5 +159,88 @@ export function RobotEntityManagerPanel({ nodes, selectedEntityId, selectedFromS
         />
       ))}
     </div>
+  )
+}
+
+const addOptions: Array<{
+  label: string
+  kind: RobotEntityKind
+  subtype?: string
+  defaultName: string
+  description: string
+}> = [
+  {
+    label: 'Part',
+    kind: 'part',
+    defaultName: 'New Part',
+    description: 'Physical piece or attachment',
+  },
+  {
+    label: 'Motion Input',
+    kind: 'motion-input',
+    defaultName: 'New Input',
+    description: 'Teleop or control source',
+  },
+  {
+    label: 'Sensor',
+    kind: 'sensor',
+    subtype: 'camera',
+    defaultName: 'New Sensor',
+    description: 'Camera or telemetry feed',
+  },
+]
+
+export function RobotEntityAddMenu() {
+  const addRobotEntity = useRobotStore(state => state.addRobotEntity)
+
+  const handleAdd = (option: typeof addOptions[number]) => {
+    const label = option.label.toLowerCase()
+    const name = window.prompt(`Name this ${label}:`, option.defaultName)
+    if (!name)
+      return
+    addRobotEntity(option.kind, name, option.subtype)
+  }
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        className={cn(
+          'flex items-center gap-2 rounded-full border border-neutral-200/70 bg-neutral-50/90 px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-600',
+          'shadow-xl backdrop-blur-md transition hover:border-amber-400/60 hover:text-amber-600',
+          'dark:border-neutral-800/70 dark:bg-neutral-900/85 dark:text-neutral-300 dark:hover:text-amber-300',
+        )}
+      >
+        <div className="i-ph:plus-bold text-base" aria-hidden />
+        Add
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner side="top" sideOffset={12} align="center">
+          <Menu.Popup className="w-56 rounded-xl border border-neutral-200/70 bg-neutral-50/95 p-2 text-neutral-900 shadow-2xl backdrop-blur-md outline-none dark:border-neutral-800/70 dark:bg-neutral-950/95 dark:text-neutral-50">
+            <div className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-neutral-400">
+              Add to environment
+            </div>
+            <div className="space-y-1">
+              {addOptions.map(option => (
+                <Menu.Item
+                  key={option.label}
+                  onClick={() => handleAdd(option)}
+                  className={cn(
+                    'flex w-full cursor-default items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs outline-none transition',
+                    'text-neutral-700 data-[highlighted]:bg-amber-400/10 data-[highlighted]:text-amber-700',
+                    'dark:text-neutral-200 dark:data-[highlighted]:bg-amber-400/15 dark:data-[highlighted]:text-amber-200',
+                  )}
+                >
+                  <div>
+                    <div className="text-sm font-semibold">{option.label}</div>
+                    <div className="text-[10px] text-neutral-400 dark:text-neutral-500">{option.description}</div>
+                  </div>
+                  <span className="i-ph:arrow-up-right text-sm text-neutral-400" aria-hidden />
+                </Menu.Item>
+              ))}
+            </div>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }

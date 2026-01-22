@@ -1,13 +1,4 @@
-import type { RobotEntityKind } from '@/types/robot'
-
-export interface RobotEntityNode {
-  id: string
-  name: string
-  kind: RobotEntityKind
-  robotId: string
-  subtype?: string
-  children?: RobotEntityNode[]
-}
+import type { RobotEntityNode } from '@/types/robot'
 
 export const DEFAULT_ROBOT_ID = 'so-arm101'
 export const DEFAULT_ARM_ENTITY_ID = 'arm-primary'

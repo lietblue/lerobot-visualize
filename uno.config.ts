@@ -106,7 +106,7 @@ export function sharedUnoConfig() {
   return defineConfig({
     presets: [
       presetWind3({
-        dark: 'media',
+        dark: 'class',
       }),
       presetTypography(),
       presetIcons({ scale: 1.2 }),

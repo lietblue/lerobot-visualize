@@ -59,6 +59,17 @@ export type ControlMode = 'readonly' | 'control'
 // Robot entity selection
 export type RobotEntityKind = 'robot' | 'group' | 'part' | 'motion-input' | 'sensor'
 
+export interface RobotEntityNode {
+  id: string
+  name: string
+  kind: RobotEntityKind
+  robotId: string
+  subtype?: string
+  children?: RobotEntityNode[]
+}
+
+export type ThemeMode = 'light' | 'dark'
+
 // Calibration data for a single joint
 export interface JointCalibration {
   zeroOffset: number // Raw position that should be treated as zero
@@ -135,6 +146,12 @@ export interface RobotState {
   selectedEntityId: string | null
   selectedEntityKind: RobotEntityKind | null
 
+  // Environment
+  robotEntities: RobotEntityNode[]
+
+  // Theme
+  theme: ThemeMode
+
   // Actions
   setConnectionStatus: (status: ConnectionStatus) => void
   setWsUrl: (url: string) => void
@@ -190,4 +207,13 @@ export interface RobotState {
   clearRobotSelection: () => void
   selectEntityFromScene: (robotId: string, entityId: string, kind: RobotEntityKind) => void
   selectEntityFromUi: (robotId: string, entityId: string, kind: RobotEntityKind) => void
+
+  // Environment helpers
+  addRobotEntity: (kind: RobotEntityKind, name: string, subtype?: string) => void
+  resetEnvironment: () => void
+  clearAllData: () => void
+
+  // Theme helpers
+  setTheme: (theme: ThemeMode) => void
+  toggleTheme: () => void
 }

@@ -1,8 +1,9 @@
-import type { CalibrationProfile, CalibrationStore, ConnectionStatus, ControlMode, JointName, JointsState, RobotEntityKind, RobotState, TargetPositions, TorqueState } from '@/types/robot'
+import type { CalibrationProfile, CalibrationStore, ConnectionStatus, ControlMode, JointName, JointsState, RobotEntityKind, RobotEntityNode, RobotState, TargetPositions, ThemeMode, TorqueState } from '@/types/robot'
 
 import { create } from 'zustand'
 
 import { CALIBRATION_STORAGE_KEY, createDefaultProfile, DEFAULT_CALIBRATION_STORE, DEFAULT_JOINTS_STATE, DEFAULT_TARGET_POSITIONS, DEFAULT_TORQUE_STATE, DEFAULT_WS_URL, JOINT_CONFIGS, SERVO_CENTER } from '@/constants/robot'
+import { DEFAULT_ROBOT_ID, findEntityById, ROBOT_ENTITY_TREE } from '@/constants/robotEntities'
 import { JOINT_NAMES } from '@/types/robot'
 
 // Helper function to load calibration from localStorage
@@ -23,6 +24,125 @@ function loadCalibrationFromStorage(): CalibrationStore {
   return { ...DEFAULT_CALIBRATION_STORE }
 }
 
+const ENVIRONMENT_STORAGE_KEY = 'so_arm101_environment_state'
+const THEME_STORAGE_KEY = 'so_arm101_theme'
+
+function cloneEntityTree(tree: RobotEntityNode[]): RobotEntityNode[] {
+  return JSON.parse(JSON.stringify(tree)) as RobotEntityNode[]
+}
+
+interface StoredEnvironmentState {
+  entities: RobotEntityNode[]
+  selection?: {
+    selectedRobotId: string | null
+    selectedFromScene: boolean
+    selectedEntityId: string | null
+    selectedEntityKind: RobotEntityKind | null
+  }
+}
+
+function normalizeSelection(
+  entities: RobotEntityNode[],
+  selection?: StoredEnvironmentState['selection'],
+) {
+  if (!selection || !selection.selectedEntityId)
+    return null
+  const found = findEntityById(entities, selection.selectedEntityId)
+  if (!found)
+    return null
+  return selection
+}
+
+function loadEnvironmentFromStorage(): { entities: RobotEntityNode[], selection?: StoredEnvironmentState['selection'] } {
+  try {
+    const stored = localStorage.getItem(ENVIRONMENT_STORAGE_KEY)
+    if (!stored) {
+      return { entities: cloneEntityTree(ROBOT_ENTITY_TREE) }
+    }
+    const parsed = JSON.parse(stored) as StoredEnvironmentState
+    if (!parsed || !Array.isArray(parsed.entities)) {
+      return { entities: cloneEntityTree(ROBOT_ENTITY_TREE) }
+    }
+    const normalizedSelection = normalizeSelection(parsed.entities, parsed.selection)
+    return {
+      entities: parsed.entities,
+      selection: normalizedSelection ?? undefined,
+    }
+  }
+  catch (e) {
+    console.error('Failed to load environment from storage:', e)
+    return { entities: cloneEntityTree(ROBOT_ENTITY_TREE) }
+  }
+}
+
+function persistEnvironment(entities: RobotEntityNode[], selection: StoredEnvironmentState['selection']) {
+  try {
+    const payload: StoredEnvironmentState = { entities, selection }
+    localStorage.setItem(ENVIRONMENT_STORAGE_KEY, JSON.stringify(payload))
+  }
+  catch (e) {
+    console.error('Failed to persist environment:', e)
+  }
+}
+
+function getSystemTheme(): ThemeMode {
+  if (typeof window === 'undefined')
+    return 'light'
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function loadThemeFromStorage(): ThemeMode {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY)
+    if (stored === 'light' || stored === 'dark')
+      return stored
+  }
+  catch (e) {
+    console.error('Failed to load theme from storage:', e)
+  }
+  return getSystemTheme()
+}
+
+function persistTheme(theme: ThemeMode) {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+  }
+  catch (e) {
+    console.error('Failed to persist theme:', e)
+  }
+}
+
+function generateEntityId(prefix: string) {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
+    return `${prefix}-${crypto.randomUUID()}`
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+function appendEntityToGroup(
+  nodes: RobotEntityNode[],
+  groupId: string,
+  entity: RobotEntityNode,
+): { nodes: RobotEntityNode[], added: boolean } {
+  let added = false
+  const updated = nodes.map((node) => {
+    if (node.id === groupId) {
+      added = true
+      const children = node.children ? [...node.children, entity] : [entity]
+      return { ...node, children }
+    }
+    if (!node.children)
+      return node
+    const result = appendEntityToGroup(node.children, groupId, entity)
+    if (result.added) {
+      added = true
+      return { ...node, children: result.nodes }
+    }
+    return node
+  })
+  return { nodes: updated, added }
+}
+
+const { entities: initialEntities, selection: initialSelection } = loadEnvironmentFromStorage()
 export const useRobotStore = create<RobotState>((set, get) => ({
   // Connection state
   connectionStatus: 'disconnected',
@@ -52,10 +172,16 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   recordingType: null,
 
   // UI selection
-  selectedRobotId: null,
-  selectedFromScene: false,
-  selectedEntityId: null,
-  selectedEntityKind: null,
+  selectedRobotId: initialSelection?.selectedRobotId ?? null,
+  selectedFromScene: initialSelection?.selectedFromScene ?? false,
+  selectedEntityId: initialSelection?.selectedEntityId ?? null,
+  selectedEntityKind: initialSelection?.selectedEntityKind ?? null,
+
+  // Environment
+  robotEntities: initialEntities,
+
+  // Theme
+  theme: loadThemeFromStorage(),
 
   // Actions
   setConnectionStatus: (status: ConnectionStatus) =>
@@ -729,29 +855,161 @@ export const useRobotStore = create<RobotState>((set, get) => ({
 
   // ========== Selection ==========
   clearRobotSelection: () =>
-    set({
-      selectedRobotId: null,
-      selectedFromScene: false,
-      selectedEntityId: null,
-      selectedEntityKind: null,
+    set((state) => {
+      const selection = {
+        selectedRobotId: null,
+        selectedFromScene: false,
+        selectedEntityId: null,
+        selectedEntityKind: null,
+      }
+      persistEnvironment(state.robotEntities, selection)
+      return selection
     }),
 
   selectEntityFromScene: (robotId: string, entityId: string, kind: RobotEntityKind) =>
     set((state) => {
       const isSame = state.selectedEntityId === entityId && state.selectedFromScene
-      return {
+      const selection = {
         selectedRobotId: isSame ? null : robotId,
         selectedFromScene: !isSame,
         selectedEntityId: isSame ? null : entityId,
         selectedEntityKind: isSame ? null : kind,
       }
+      persistEnvironment(state.robotEntities, selection)
+      return selection
     }),
 
   selectEntityFromUi: (robotId: string, entityId: string, kind: RobotEntityKind) =>
-    set({
-      selectedRobotId: robotId,
-      selectedFromScene: false,
-      selectedEntityId: entityId,
-      selectedEntityKind: kind,
+    set((state) => {
+      const selection = {
+        selectedRobotId: robotId,
+        selectedFromScene: false,
+        selectedEntityId: entityId,
+        selectedEntityKind: kind,
+      }
+      persistEnvironment(state.robotEntities, selection)
+      return selection
+    }),
+
+  // ========== Environment ==========
+  addRobotEntity: (kind: RobotEntityKind, name: string, subtype?: string) =>
+    set((state) => {
+      const trimmedName = name.trim()
+      if (!trimmedName) {
+        console.warn('Cannot add entity with empty name')
+        return state
+      }
+
+      const entity: RobotEntityNode = {
+        id: generateEntityId(kind),
+        name: trimmedName,
+        kind,
+        robotId: DEFAULT_ROBOT_ID,
+        subtype,
+      }
+
+      const preferredGroupId = kind === 'part'
+        ? 'parts'
+        : kind === 'motion-input'
+          ? 'motion-inputs'
+          : kind === 'sensor'
+            ? 'visual-sensors'
+            : DEFAULT_ROBOT_ID
+
+      const { nodes: updatedTree, added } = appendEntityToGroup(
+        state.robotEntities,
+        preferredGroupId,
+        entity,
+      )
+
+      if (!added && preferredGroupId !== DEFAULT_ROBOT_ID) {
+        const fallback = appendEntityToGroup(state.robotEntities, DEFAULT_ROBOT_ID, entity)
+        if (fallback.added) {
+          const selection = {
+            selectedRobotId: DEFAULT_ROBOT_ID,
+            selectedFromScene: false,
+            selectedEntityId: entity.id,
+            selectedEntityKind: entity.kind,
+          }
+          persistEnvironment(fallback.nodes, selection)
+          return {
+            robotEntities: fallback.nodes,
+            ...selection,
+          }
+        }
+        console.warn(`Unable to add entity to group "${preferredGroupId}"`)
+        return state
+      }
+
+      const selection = {
+        selectedRobotId: DEFAULT_ROBOT_ID,
+        selectedFromScene: false,
+        selectedEntityId: entity.id,
+        selectedEntityKind: entity.kind,
+      }
+      persistEnvironment(updatedTree, selection)
+      return {
+        robotEntities: updatedTree,
+        ...selection,
+      }
+    }),
+
+  resetEnvironment: () =>
+    set(() => {
+      const resetEntities = cloneEntityTree(ROBOT_ENTITY_TREE)
+      const selection = {
+        selectedRobotId: null,
+        selectedFromScene: false,
+        selectedEntityId: null,
+        selectedEntityKind: null,
+      }
+      persistEnvironment(resetEntities, selection)
+      return {
+        robotEntities: resetEntities,
+        ...selection,
+      }
+    }),
+
+  clearAllData: () =>
+    set(() => {
+      try {
+        localStorage.removeItem(CALIBRATION_STORAGE_KEY)
+        localStorage.removeItem(ENVIRONMENT_STORAGE_KEY)
+        localStorage.removeItem(THEME_STORAGE_KEY)
+      }
+      catch (e) {
+        console.error('Failed to clear storage:', e)
+      }
+      return {
+        joints: DEFAULT_JOINTS_STATE,
+        rawPositions: {},
+        targetPositions: DEFAULT_TARGET_POSITIONS,
+        motorCount: 0,
+        torqueEnabled: DEFAULT_TORQUE_STATE,
+        servoSpeed: 50,
+        calibrationStore: { ...DEFAULT_CALIBRATION_STORE },
+        isRecording: false,
+        recordingType: null,
+        robotEntities: cloneEntityTree(ROBOT_ENTITY_TREE),
+        selectedRobotId: null,
+        selectedFromScene: false,
+        selectedEntityId: null,
+        selectedEntityKind: null,
+        theme: getSystemTheme(),
+      }
+    }),
+
+  // ========== Theme ==========
+  setTheme: (theme: ThemeMode) =>
+    set(() => {
+      persistTheme(theme)
+      return { theme }
+    }),
+
+  toggleTheme: () =>
+    set((state) => {
+      const theme = state.theme === 'dark' ? 'light' : 'dark'
+      persistTheme(theme)
+      return { theme }
     }),
 }))
