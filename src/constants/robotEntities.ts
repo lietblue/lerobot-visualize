@@ -46,6 +46,13 @@ export const ROBOT_ENTITY_TREE: RobotEntityNode[] = [
             robotId: DEFAULT_ROBOT_ID,
           },
           {
+            id: 'joycon-motion',
+            name: 'Joy-Con Motion',
+            kind: 'motion-input',
+            subtype: 'joycon',
+            robotId: DEFAULT_ROBOT_ID,
+          },
+          {
             id: 'intervention-loop',
             name: 'Intervention Loop',
             kind: 'motion-input',

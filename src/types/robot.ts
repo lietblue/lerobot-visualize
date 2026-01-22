@@ -148,6 +148,7 @@ export interface RobotState {
 
   // Environment
   robotEntities: RobotEntityNode[]
+  motionBindings: Record<string, string | null>
 
   // Theme
   theme: ThemeMode
@@ -210,8 +211,14 @@ export interface RobotState {
 
   // Environment helpers
   addRobotEntity: (kind: RobotEntityKind, name: string, subtype?: string) => void
+  addMotionInputGroup: (name: string) => string | null
+  moveEntityToGroup: (entityId: string, groupId: string) => void
+  ungroupMotionInput: (entityId: string) => void
   resetEnvironment: () => void
   clearAllData: () => void
+
+  // Motion input binding
+  setMotionInputBinding: (inputId: string, targetId: string | null) => void
 
   // Theme helpers
   setTheme: (theme: ThemeMode) => void

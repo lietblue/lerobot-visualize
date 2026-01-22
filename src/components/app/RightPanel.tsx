@@ -3,6 +3,7 @@ import { Panel } from 'react-resizable-panels'
 import { CalibrationPanel } from '@/components/calibration/CalibrationPanel'
 import { JointControlPanel } from '@/components/controls/JointControlPanel'
 import { Button, SelectTab } from '@/components/foundation'
+import { JoyConMotionPanel } from '@/components/motion/JoyConMotionPanel'
 import { DEFAULT_ARM_ENTITY_ID, findEntityById } from '@/constants/robotEntities'
 import { RobotArmPanel } from '@/features/panels/RobotArmPanel'
 import { useRobotStore } from '@/stores/robotStore'
@@ -46,6 +47,10 @@ export function RightPanel({ activeTab, onTabChange }: RightPanelProps) {
                                   : <CalibrationPanel />}
                               </RobotArmPanel>
                             )
+                          : selectedEntityKind === 'motion-input'
+                            ? (
+                                <JoyConMotionPanel name={selectedEntity.name} entityId={selectedEntity.id} />
+                              )
                           : (
                               <div className="p-2 text-sm text-neutral-500 space-y-3 dark:text-neutral-400">
                                 <div className="text-base text-neutral-900 font-semibold dark:text-neutral-50">

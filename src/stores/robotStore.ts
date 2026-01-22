@@ -33,6 +33,7 @@ function cloneEntityTree(tree: RobotEntityNode[]): RobotEntityNode[] {
 
 interface StoredEnvironmentState {
   entities: RobotEntityNode[]
+  motionBindings?: Record<string, string | null>
   selection?: {
     selectedRobotId: string | null
     selectedFromScene: boolean
@@ -53,31 +54,41 @@ function normalizeSelection(
   return selection
 }
 
-function loadEnvironmentFromStorage(): { entities: RobotEntityNode[], selection?: StoredEnvironmentState['selection'] } {
+function loadEnvironmentFromStorage(): {
+  entities: RobotEntityNode[]
+  selection?: StoredEnvironmentState['selection']
+  motionBindings: Record<string, string | null>
+} {
   try {
     const stored = localStorage.getItem(ENVIRONMENT_STORAGE_KEY)
     if (!stored) {
-      return { entities: cloneEntityTree(ROBOT_ENTITY_TREE) }
+      return { entities: cloneEntityTree(ROBOT_ENTITY_TREE), motionBindings: {} }
     }
     const parsed = JSON.parse(stored) as StoredEnvironmentState
     if (!parsed || !Array.isArray(parsed.entities)) {
-      return { entities: cloneEntityTree(ROBOT_ENTITY_TREE) }
+      return { entities: cloneEntityTree(ROBOT_ENTITY_TREE), motionBindings: {} }
     }
     const normalizedSelection = normalizeSelection(parsed.entities, parsed.selection)
+    const motionBindings = parsed.motionBindings ?? {}
     return {
       entities: parsed.entities,
       selection: normalizedSelection ?? undefined,
+      motionBindings,
     }
   }
   catch (e) {
     console.error('Failed to load environment from storage:', e)
-    return { entities: cloneEntityTree(ROBOT_ENTITY_TREE) }
+    return { entities: cloneEntityTree(ROBOT_ENTITY_TREE), motionBindings: {} }
   }
 }
 
-function persistEnvironment(entities: RobotEntityNode[], selection: StoredEnvironmentState['selection']) {
+function persistEnvironment(
+  entities: RobotEntityNode[],
+  selection: StoredEnvironmentState['selection'],
+  motionBindings: Record<string, string | null>,
+) {
   try {
-    const payload: StoredEnvironmentState = { entities, selection }
+    const payload: StoredEnvironmentState = { entities, selection, motionBindings }
     localStorage.setItem(ENVIRONMENT_STORAGE_KEY, JSON.stringify(payload))
   }
   catch (e) {
@@ -142,7 +153,33 @@ function appendEntityToGroup(
   return { nodes: updated, added }
 }
 
-const { entities: initialEntities, selection: initialSelection } = loadEnvironmentFromStorage()
+function removeEntityFromTree(
+  nodes: RobotEntityNode[],
+  targetId: string,
+): { nodes: RobotEntityNode[], removed: RobotEntityNode | null } {
+  let removed: RobotEntityNode | null = null
+  const nextNodes = nodes.flatMap((node) => {
+    if (node.id === targetId) {
+      removed = node
+      return []
+    }
+    if (!node.children)
+      return [node]
+    const result = removeEntityFromTree(node.children, targetId)
+    if (result.removed) {
+      removed = result.removed
+      return [{ ...node, children: result.nodes }]
+    }
+    return [node]
+  })
+  return { nodes: nextNodes, removed }
+}
+
+const {
+  entities: initialEntities,
+  selection: initialSelection,
+  motionBindings: initialMotionBindings,
+} = loadEnvironmentFromStorage()
 export const useRobotStore = create<RobotState>((set, get) => ({
   // Connection state
   connectionStatus: 'disconnected',
@@ -179,6 +216,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
 
   // Environment
   robotEntities: initialEntities,
+  motionBindings: initialMotionBindings,
 
   // Theme
   theme: loadThemeFromStorage(),
@@ -862,7 +900,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
         selectedEntityId: null,
         selectedEntityKind: null,
       }
-      persistEnvironment(state.robotEntities, selection)
+      persistEnvironment(state.robotEntities, selection, state.motionBindings)
       return selection
     }),
 
@@ -875,7 +913,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
         selectedEntityId: isSame ? null : entityId,
         selectedEntityKind: isSame ? null : kind,
       }
-      persistEnvironment(state.robotEntities, selection)
+      persistEnvironment(state.robotEntities, selection, state.motionBindings)
       return selection
     }),
 
@@ -887,7 +925,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
         selectedEntityId: entityId,
         selectedEntityKind: kind,
       }
-      persistEnvironment(state.robotEntities, selection)
+      persistEnvironment(state.robotEntities, selection, state.motionBindings)
       return selection
     }),
 
@@ -931,7 +969,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
             selectedEntityId: entity.id,
             selectedEntityKind: entity.kind,
           }
-          persistEnvironment(fallback.nodes, selection)
+          persistEnvironment(fallback.nodes, selection, state.motionBindings)
           return {
             robotEntities: fallback.nodes,
             ...selection,
@@ -947,7 +985,104 @@ export const useRobotStore = create<RobotState>((set, get) => ({
         selectedEntityId: entity.id,
         selectedEntityKind: entity.kind,
       }
-      persistEnvironment(updatedTree, selection)
+      persistEnvironment(updatedTree, selection, state.motionBindings)
+      return {
+        robotEntities: updatedTree,
+        ...selection,
+      }
+    }),
+
+  addMotionInputGroup: (name: string) => {
+    let createdId: string | null = null
+    set((state) => {
+      const trimmedName = name.trim()
+      if (!trimmedName) {
+        console.warn('Cannot add group with empty name')
+        return state
+      }
+
+      createdId = generateEntityId('group')
+      const entity: RobotEntityNode = {
+        id: createdId,
+        name: trimmedName,
+        kind: 'group',
+        robotId: DEFAULT_ROBOT_ID,
+        children: [],
+      }
+
+      const { nodes: updatedTree, added } = appendEntityToGroup(
+        state.robotEntities,
+        'motion-inputs',
+        entity,
+      )
+
+      if (!added) {
+        console.warn('Unable to add motion input group')
+        return state
+      }
+
+      const selection = {
+        selectedRobotId: DEFAULT_ROBOT_ID,
+        selectedFromScene: false,
+        selectedEntityId: entity.id,
+        selectedEntityKind: entity.kind,
+      }
+      persistEnvironment(updatedTree, selection, state.motionBindings)
+      return {
+        robotEntities: updatedTree,
+        ...selection,
+      }
+    })
+    return createdId
+  },
+
+  moveEntityToGroup: (entityId: string, groupId: string) =>
+    set((state) => {
+      if (entityId === groupId)
+        return state
+
+      const { nodes: withoutEntity, removed } = removeEntityFromTree(state.robotEntities, entityId)
+      if (!removed)
+        return state
+
+      const { nodes: updatedTree, added } = appendEntityToGroup(withoutEntity, groupId, removed)
+      if (!added) {
+        console.warn(`Unable to move entity "${entityId}" to group "${groupId}"`)
+        return state
+      }
+
+      const selection = {
+        selectedRobotId: DEFAULT_ROBOT_ID,
+        selectedFromScene: false,
+        selectedEntityId: removed.id,
+        selectedEntityKind: removed.kind,
+      }
+      persistEnvironment(updatedTree, selection, state.motionBindings)
+      return {
+        robotEntities: updatedTree,
+        ...selection,
+      }
+    }),
+
+  ungroupMotionInput: (entityId: string) =>
+    set((state) => {
+      const { nodes: withoutEntity, removed } = removeEntityFromTree(state.robotEntities, entityId)
+      if (!removed)
+        return state
+
+      const { nodes: updatedTree, added } = appendEntityToGroup(withoutEntity, 'motion-inputs', removed)
+      if (!added) {
+        console.warn(`Unable to ungroup motion input "${entityId}"`)
+        return state
+      }
+
+      const selection = {
+        selectedRobotId: DEFAULT_ROBOT_ID,
+        selectedFromScene: false,
+        selectedEntityId: removed.id,
+        selectedEntityKind: removed.kind,
+      }
+      persistEnvironment(updatedTree, selection, state.motionBindings)
       return {
         robotEntities: updatedTree,
         ...selection,
@@ -963,10 +1098,29 @@ export const useRobotStore = create<RobotState>((set, get) => ({
         selectedEntityId: null,
         selectedEntityKind: null,
       }
-      persistEnvironment(resetEntities, selection)
+      persistEnvironment(resetEntities, selection, {})
       return {
         robotEntities: resetEntities,
+        motionBindings: {},
         ...selection,
+      }
+    }),
+
+  setMotionInputBinding: (inputId: string, targetId: string | null) =>
+    set((state) => {
+      const nextBindings = {
+        ...state.motionBindings,
+        [inputId]: targetId,
+      }
+      const selection = {
+        selectedRobotId: state.selectedRobotId,
+        selectedFromScene: state.selectedFromScene,
+        selectedEntityId: state.selectedEntityId,
+        selectedEntityKind: state.selectedEntityKind,
+      }
+      persistEnvironment(state.robotEntities, selection, nextBindings)
+      return {
+        motionBindings: nextBindings,
       }
     }),
 
