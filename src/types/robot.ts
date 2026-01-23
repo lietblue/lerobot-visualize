@@ -124,6 +124,7 @@ export interface RobotState {
   // Connection
   connectionStatus: ConnectionStatus
   wsUrl: string
+  wsUrlHistory: string[] // Previously connected URLs
   errorMessage: string | null
 
   // Robot state
@@ -164,6 +165,7 @@ export interface RobotState {
   // Actions
   setConnectionStatus: (status: ConnectionStatus) => void
   setWsUrl: (url: string) => void
+  addWsUrlToHistory: (url: string) => void
   setErrorMessage: (message: string | null) => void
   updateJoints: (joints: JointsState) => void
   updateRawPositions: (positions: Record<number, number>) => void

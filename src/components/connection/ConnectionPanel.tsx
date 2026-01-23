@@ -1,5 +1,7 @@
 import type { HTMLAttributes } from 'react'
 
+import { useEffect, useRef, useState } from 'react'
+
 import { Button, Input, SelectTab } from '@/components/foundation'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useRobotStore } from '@/stores/robotStore'
@@ -10,14 +12,37 @@ type ConnectionPanelProps = HTMLAttributes<HTMLElement>
 export function ConnectionPanel({ className, ...props }: ConnectionPanelProps) {
   const {
     wsUrl,
+    wsUrlHistory,
     connectionStatus,
     errorMessage,
     motorCount,
     torqueEnabled,
     setWsUrl,
+    addWsUrlToHistory,
   } = useRobotStore()
 
   const { connect, disconnect, isConnected, freeupAll, lockAll } = useWebSocket()
+
+  const [showHistory, setShowHistory] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowHistory(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  // Add URL to history when successfully connected
+  useEffect(() => {
+    if (connectionStatus === 'connected' && wsUrl) {
+      addWsUrlToHistory(wsUrl)
+    }
+  }, [connectionStatus, wsUrl, addWsUrlToHistory])
 
   // Check if all motors are free/locked
   const allFree = Object.values(torqueEnabled).every(v => !v)
@@ -93,15 +118,59 @@ export function ConnectionPanel({ className, ...props }: ConnectionPanelProps) {
         </div>
 
         <div className="pt-2">
-          {/* URL input */}
-          <div className="space-y-2">
-            <Input
-              type="text"
-              value={wsUrl}
-              onChange={e => setWsUrl(e.target.value)}
-              disabled={isConnected}
-              placeholder="ws://localhost:8080"
-            />
+          {/* URL input with dropdown */}
+          <div className="relative space-y-2" ref={dropdownRef}>
+            <div className="relative">
+              <Input
+                type="text"
+                value={wsUrl}
+                onChange={e => setWsUrl(e.target.value)}
+                onFocus={() => wsUrlHistory.length > 0 && setShowHistory(true)}
+                disabled={isConnected}
+                placeholder="ws://localhost:8080"
+              />
+              {wsUrlHistory.length > 0 && !isConnected && (
+                <button
+                  type="button"
+                  onClick={() => setShowHistory(!showHistory)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-neutral-400 hover:text-neutral-200"
+                >
+                  <svg
+                    className={cn('h-4 w-4 transition-transform', showHistory && 'rotate-180')}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            {/* History dropdown */}
+            {showHistory && wsUrlHistory.length > 0 && !isConnected && (
+              <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded-lg border border-neutral-700 bg-neutral-800 py-1 shadow-lg">
+                {wsUrlHistory.map((url, index) => (
+                  <button
+                    key={url}
+                    type="button"
+                    onClick={() => {
+                      setWsUrl(url)
+                      setShowHistory(false)
+                    }}
+                    className={cn(
+                      'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-neutral-700',
+                      url === wsUrl ? 'bg-neutral-700/50 text-green-400' : 'text-neutral-300',
+                    )}
+                  >
+                    {index === 0 && (
+                      <span className="text-[10px] text-neutral-500">Recent</span>
+                    )}
+                    <span className="flex-1 truncate font-mono text-xs">{url}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

@@ -167,6 +167,12 @@ export const DEFAULT_CALIBRATION_STORE: CalibrationStore = {
 // LocalStorage key for calibration profiles
 export const CALIBRATION_STORAGE_KEY = 'so_arm101_calibration_profiles'
 
+// LocalStorage key for WebSocket URL history
+export const WS_URL_HISTORY_KEY = 'so_arm101_ws_url_history'
+
+// Maximum number of URLs to keep in history
+export const MAX_WS_URL_HISTORY = 10
+
 // Default torque state (all locked)
 export const DEFAULT_TORQUE_STATE: TorqueState = {
   shoulder_pan: true,

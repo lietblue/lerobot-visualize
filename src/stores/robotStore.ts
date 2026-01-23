@@ -2,7 +2,7 @@ import type { CalibrationProfile, CalibrationStore, ConnectionStatus, ControlMod
 
 import { create } from 'zustand'
 
-import { CALIBRATION_STORAGE_KEY, createDefaultProfile, DEFAULT_CALIBRATION_STORE, DEFAULT_JOINTS_STATE, DEFAULT_TARGET_POSITIONS, DEFAULT_TORQUE_STATE, DEFAULT_WS_URL, JOINT_CONFIGS, SERVO_CENTER } from '@/constants/robot'
+import { CALIBRATION_STORAGE_KEY, createDefaultProfile, DEFAULT_CALIBRATION_STORE, DEFAULT_JOINTS_STATE, DEFAULT_TARGET_POSITIONS, DEFAULT_TORQUE_STATE, DEFAULT_WS_URL, JOINT_CONFIGS, MAX_WS_URL_HISTORY, SERVO_CENTER, WS_URL_HISTORY_KEY } from '@/constants/robot'
 import { DEFAULT_ROBOT_ID, findEntityById, ROBOT_ENTITY_TREE } from '@/constants/robotEntities'
 import { JOINT_NAMES } from '@/types/robot'
 import { normalizeWrappedPosition } from '@/utils/wrapAround'
@@ -124,6 +124,34 @@ function persistTheme(theme: ThemeMode) {
   }
 }
 
+// Load WebSocket URL history from localStorage
+function loadWsUrlHistory(): { wsUrl: string, wsUrlHistory: string[] } {
+  try {
+    const stored = localStorage.getItem(WS_URL_HISTORY_KEY)
+    if (stored) {
+      const history = JSON.parse(stored) as string[]
+      if (Array.isArray(history) && history.length > 0) {
+        // Use the most recent URL as current, return the full history
+        return { wsUrl: history[0], wsUrlHistory: history }
+      }
+    }
+  }
+  catch (e) {
+    console.error('Failed to load WS URL history from storage:', e)
+  }
+  return { wsUrl: DEFAULT_WS_URL, wsUrlHistory: [] }
+}
+
+// Save WebSocket URL history to localStorage
+function persistWsUrlHistory(history: string[]) {
+  try {
+    localStorage.setItem(WS_URL_HISTORY_KEY, JSON.stringify(history))
+  }
+  catch (e) {
+    console.error('Failed to persist WS URL history:', e)
+  }
+}
+
 function generateEntityId(prefix: string) {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
     return `${prefix}-${crypto.randomUUID()}`
@@ -181,10 +209,17 @@ const {
   selection: initialSelection,
   motionBindings: initialMotionBindings,
 } = loadEnvironmentFromStorage()
+
+const {
+  wsUrl: initialWsUrl,
+  wsUrlHistory: initialWsUrlHistory,
+} = loadWsUrlHistory()
+
 export const useRobotStore = create<RobotState>((set, get) => ({
   // Connection state
   connectionStatus: 'disconnected',
-  wsUrl: DEFAULT_WS_URL,
+  wsUrl: initialWsUrl,
+  wsUrlHistory: initialWsUrlHistory,
   errorMessage: null,
 
   // Robot state
@@ -228,6 +263,15 @@ export const useRobotStore = create<RobotState>((set, get) => ({
 
   setWsUrl: (url: string) =>
     set({ wsUrl: url }),
+
+  addWsUrlToHistory: (url: string) => {
+    const { wsUrlHistory } = get()
+    // Remove duplicates and add the new URL at the front
+    const filtered = wsUrlHistory.filter(u => u !== url)
+    const newHistory = [url, ...filtered].slice(0, MAX_WS_URL_HISTORY)
+    set({ wsUrlHistory: newHistory })
+    persistWsUrlHistory(newHistory)
+  },
 
   setErrorMessage: (message: string | null) =>
     set({ errorMessage: message }),
