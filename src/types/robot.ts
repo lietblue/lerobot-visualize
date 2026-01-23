@@ -70,6 +70,12 @@ export interface RobotEntityNode {
 
 export type ThemeMode = 'light' | 'dark'
 
+// Wrap-around configuration for joints that cross the 0 boundary
+export interface WrapAroundConfig {
+  enabled: boolean
+  // When enabled, position values are treated as continuous across 0-4095 boundary
+}
+
 // Calibration data for a single joint
 export interface JointCalibration {
   zeroOffset: number // Raw position that should be treated as zero
@@ -78,6 +84,7 @@ export interface JointCalibration {
   deadZone: number // Dead zone threshold in raw units
   direction: 1 | -1 // Direction multiplier (motor may be inverted)
   isCalibrated: boolean // Whether this joint has been calibrated
+  wrapAround?: WrapAroundConfig // Optional wrap-around configuration
 }
 
 // All joints calibration (legacy single-profile format)
@@ -102,6 +109,7 @@ export interface CalibrationProfile {
     deadZone: number // Dead zone in raw units
     direction: 1 | -1 // Direction multiplier (motor may be inverted)
     isCalibrated: boolean
+    wrapAround?: WrapAroundConfig // Optional wrap-around configuration
   }>
 }
 

@@ -4,10 +4,11 @@ import type { ErrorData, TelemetryServosData, TorqueAckData } from '@/types/webs
 
 import { useCallback, useEffect } from 'react'
 
-import { MOTOR_TO_JOINT } from '@/constants/robot'
+import { MOTOR_TO_JOINT, SERVO_CENTER } from '@/constants/robot'
 import { wsService } from '@/services/websocketService'
+import { useCalibrationWizardStore } from '@/stores/calibrationWizardStore'
 import { useRobotStore } from '@/stores/robotStore'
-import { servoUnitsToRadians } from '@/utils/conversion'
+import { calibratedServoUnitsToRadians } from '@/utils/conversion'
 
 export function useWebSocket() {
   const {
@@ -31,14 +32,30 @@ export function useWebSocket() {
         const telemetry = data as TelemetryServosData
         console.log('[useWebSocket] Received telemetry:servos:', telemetry)
 
+        // Get the active calibration profile
+        const profile = useRobotStore.getState().getActiveProfile()
+
+        // Get pending calibration from wizard (if active)
+        const wizardState = useCalibrationWizardStore.getState()
+        const pendingCalibration = wizardState.isActive ? wizardState.pendingCalibration : null
+
         const joints: JointsState = {} as JointsState
         const rawPositions: Record<number, number> = {}
 
         telemetry.joints.forEach((joint) => {
           const jointName = MOTOR_TO_JOINT[joint.id as MotorId]
           if (jointName) {
-            const radians = servoUnitsToRadians(joint.pos)
-            console.log(`[useWebSocket] Motor ${joint.id} (${jointName}): raw=${joint.pos} -> radians=${radians.toFixed(4)}`)
+            // Priority: pendingCalibration (wizard) > saved profile > default
+            const pendingJoint = pendingCalibration?.[jointName]
+            const savedJoint = profile?.joints[jointName]
+
+            // Use pending zeroOffset if set, otherwise fall back to saved, then default
+            const zeroOffset = pendingJoint?.zeroOffset ?? savedJoint?.zeroOffset ?? SERVO_CENTER
+            const direction = pendingJoint?.direction ?? savedJoint?.direction ?? 1
+            const wrapEnabled = pendingJoint?.wrapAround?.enabled ?? savedJoint?.wrapAround?.enabled ?? false
+
+            const radians = calibratedServoUnitsToRadians(joint.pos, zeroOffset, direction, wrapEnabled)
+            console.log(`[useWebSocket] Motor ${joint.id} (${jointName}): raw=${joint.pos}, zero=${zeroOffset}, dir=${direction}, wrap=${wrapEnabled} -> radians=${radians.toFixed(4)}`)
             joints[jointName] = {
               position: radians,
               velocity: joint.speed,

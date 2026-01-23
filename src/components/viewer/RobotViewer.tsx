@@ -8,8 +8,10 @@ import * as THREE from 'three'
 
 import { DEFAULT_ROBOT_ID } from '@/constants/robotEntities'
 import { useURDFLoader } from '@/hooks/useURDFLoader'
+import { useCalibrationWizardStore } from '@/stores/calibrationWizardStore'
 import { useRobotStore } from '@/stores/robotStore'
 
+import { GhostRobotModel } from './GhostRobotModel'
 import { RobotModel } from './RobotModel'
 import { Scene } from './Scene'
 
@@ -27,6 +29,9 @@ function LoadingFallback() {
 
 function RobotContent() {
   const { robot, loading, error } = useURDFLoader(URDF_PATH)
+  const wizardIsActive = useCalibrationWizardStore(state => state.isActive)
+  const showGhost = useCalibrationWizardStore(state => state.showGhost)
+  const highlightedJoint = useCalibrationWizardStore(state => state.highlightedJoint)
 
   console.log('RobotContent state:', { loading, error, hasRobot: !!robot })
 
@@ -58,10 +63,17 @@ function RobotContent() {
   }
 
   return (
-    <RobotModel
-      robot={robot}
-      robotId={DEFAULT_ROBOT_ID}
-    />
+    <>
+      {/* Ghost robot showing target pose (all zeros) - rendered first so it's behind */}
+      {wizardIsActive && showGhost && (
+        <GhostRobotModel highlightedJoint={highlightedJoint} />
+      )}
+      {/* Actual robot showing current positions */}
+      <RobotModel
+        robot={robot}
+        robotId={DEFAULT_ROBOT_ID}
+      />
+    </>
   )
 }
 

@@ -5,6 +5,7 @@ import { create } from 'zustand'
 import { CALIBRATION_STORAGE_KEY, createDefaultProfile, DEFAULT_CALIBRATION_STORE, DEFAULT_JOINTS_STATE, DEFAULT_TARGET_POSITIONS, DEFAULT_TORQUE_STATE, DEFAULT_WS_URL, JOINT_CONFIGS, SERVO_CENTER } from '@/constants/robot'
 import { DEFAULT_ROBOT_ID, findEntityById, ROBOT_ENTITY_TREE } from '@/constants/robotEntities'
 import { JOINT_NAMES } from '@/types/robot'
+import { normalizeWrappedPosition } from '@/utils/wrapAround'
 
 // Helper function to load calibration from localStorage
 function loadCalibrationFromStorage(): CalibrationStore {
@@ -863,8 +864,9 @@ export const useRobotStore = create<RobotState>((set, get) => ({
     if (!cal || !cal.isCalibrated)
       return rawPosition
 
-    // Apply zero offset and direction
-    let calibratedPosition = (rawPosition - cal.zeroOffset) * cal.direction
+    // Apply zero offset and direction, considering wrap-around
+    const wrapEnabled = cal.wrapAround?.enabled ?? false
+    let calibratedPosition = normalizeWrappedPosition(rawPosition, cal.zeroOffset, wrapEnabled) * cal.direction
 
     // Apply dead zone
     if (Math.abs(calibratedPosition) < cal.deadZone) {

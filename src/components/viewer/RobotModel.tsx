@@ -105,7 +105,7 @@ export function RobotModel({ robot, robotId }: RobotModelProps) {
     <group ref={groupRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
       <primitive
         object={robot}
-        onPointerDown={(event) => {
+        onPointerDown={(event: { stopPropagation: () => void }) => {
           event.stopPropagation()
           selectEntityFromScene(robotId, DEFAULT_ARM_ENTITY_ID, 'part')
         }}

@@ -4,6 +4,7 @@ import type { RobotEntityKind, RobotEntityNode } from '@/types/robot'
 import { Collapsible } from '@base-ui/react/collapsible'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
+import { useState } from 'react'
 
 import { cn } from '@/utils/cn'
 import { useRobotStore } from '@/stores/robotStore'
@@ -217,30 +218,53 @@ function EntityGroup({ node, nodes, selectedEntityId, selectedFromScene, onSelec
   onSelect: (node: RobotEntityNode) => void
   depth: number
 }) {
+  const [isOpen, setIsOpen] = useState(false)
   const isSelected = selectedEntityId === node.id
   const paddingLeft = 10 + depth * 12
 
+  const handleToggle = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    setIsOpen(prev => !prev)
+  }
+
+  const handleSelect = () => {
+    onSelect(node)
+  }
+
   return (
-    <Collapsible.Root className="space-y-1">
+    <Collapsible.Root className="space-y-1" open={isOpen} onOpenChange={setIsOpen}>
       <MotionInputContextMenu node={node} nodes={nodes}>
-        <Collapsible.Trigger
+        <div
+          role="button"
+          tabIndex={0}
           className={cn(
-            'group flex w-full items-center justify-between rounded-md border px-2 py-1.5 text-left text-xs transition-colors',
+            'group flex w-full items-center justify-between rounded-md border px-2 py-1.5 text-left text-xs transition-colors cursor-pointer',
             'border-transparent hover:border-neutral-200/70 hover:bg-white/80 dark:hover:border-neutral-800/70 dark:hover:bg-neutral-900/60',
             isSelected ? 'border-amber-400/40 bg-amber-200/20 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100' : 'text-neutral-700 dark:text-neutral-200',
           )}
           style={{ paddingLeft }}
-          onClick={() => onSelect(node)}
+          onClick={handleSelect}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              handleSelect()
+            }
+          }}
         >
           <div className="flex items-center gap-2">
-            <ChevronIcon className="h-3 w-3 text-neutral-400 transition-transform group-data-[panel-open]:rotate-90" />
+            <button
+              type="button"
+              onClick={handleToggle}
+              className="flex h-4 w-4 items-center justify-center rounded hover:bg-neutral-300/50 dark:hover:bg-neutral-700/50"
+            >
+              <ChevronIcon className={cn('h-3 w-3 text-neutral-400 transition-transform', isOpen && 'rotate-90')} />
+            </button>
             <span className={cn('h-4 w-4 text-neutral-400', subtypeIcon(node))} />
             <div className="font-medium">{node.name}</div>
           </div>
           <div className="flex items-center gap-2 text-[9px] text-neutral-400">
             {isSelected && selectedFromScene && <span className="rounded-full bg-amber-400/20 px-2 py-0.5">Scene</span>}
           </div>
-        </Collapsible.Trigger>
+        </div>
       </MotionInputContextMenu>
       <Collapsible.Panel className="h-[var(--collapsible-panel-height)] flex flex-col justify-end overflow-hidden text-sm transition-all ease-out data-[ending-style]:h-0 data-[starting-style]:h-0">
         <div className="border-l border-neutral-200/70 py-1 pl-2 space-y-1 dark:border-neutral-800/70">
@@ -248,6 +272,7 @@ function EntityGroup({ node, nodes, selectedEntityId, selectedFromScene, onSelec
             <EntityNode
               key={child.id}
               node={child}
+              nodes={node.children ?? []}
               selectedEntityId={selectedEntityId}
               selectedFromScene={selectedFromScene}
               onSelect={onSelect}

@@ -52,6 +52,37 @@ export function servoUnitsToRadians(units: number): number {
 }
 
 /**
+ * Convert raw servo units to radians using calibration data
+ * Uses the calibration zeroOffset as the center point and applies direction
+ */
+export function calibratedServoUnitsToRadians(
+  units: number,
+  zeroOffset: number,
+  direction: 1 | -1 = 1,
+  wrapEnabled: boolean = false,
+): number {
+  let diff: number
+
+  if (wrapEnabled) {
+    // Handle wrap-around: find shortest path from zeroOffset to current position
+    diff = units - zeroOffset
+
+    // If difference is more than half the range, wrap around
+    if (diff > SERVO_RANGE / 2) {
+      diff -= SERVO_RANGE
+    }
+    else if (diff < -SERVO_RANGE / 2) {
+      diff += SERVO_RANGE
+    }
+  }
+  else {
+    diff = units - zeroOffset
+  }
+
+  return diff * direction * (2 * Math.PI) / SERVO_RANGE
+}
+
+/**
  * Clamp raw servo units to valid range
  */
 export function clampServoUnits(units: number, min: number = 0, max: number = 4095): number {

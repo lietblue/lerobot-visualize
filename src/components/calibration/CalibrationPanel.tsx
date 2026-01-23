@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button, Slider } from '@/components/foundation'
 import { JOINT_CONFIGS } from '@/constants/robot'
 import { useWebSocket } from '@/hooks/useWebSocket'
+import { useCalibrationWizardStore } from '@/stores/calibrationWizardStore'
 import { useRobotStore } from '@/stores/robotStore'
 
 import { MotorMappingPanel } from './MotorMappingPanel'
@@ -33,6 +34,8 @@ export function CalibrationPanel() {
   const resetAllCalibration = useRobotStore(state => state.resetAllCalibration)
   const saveCalibration = useRobotStore(state => state.saveCalibration)
   const getCalibratedPosition = useRobotStore(state => state.getCalibratedPosition)
+
+  const startWizard = useCalibrationWizardStore(state => state.startWizard)
 
   const { isConnected } = useWebSocket()
 
@@ -80,7 +83,20 @@ export function CalibrationPanel() {
   return (
     <section className="my-2">
       <h2 className="text-lg text-neutral-100 font-semibold">Calibration</h2>
-      <div className="flex items-center justify-between">
+
+      {/* Wizard button */}
+      <Button
+        onClick={startWizard}
+        block
+        className="mt-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500"
+      >
+        <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        Start Calibration Wizard
+      </Button>
+
+      <div className="flex items-center justify-between mt-4">
         <Button
           onClick={saveCalibration}
           size="sm"
