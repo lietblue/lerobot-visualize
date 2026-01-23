@@ -1611,17 +1611,23 @@ const le = async (t) => {
     ),
       yt.delete(e));
   };
-navigator.hid.addEventListener('connect', async ({ device: t }) => {
-  wt(t);
-});
-navigator.hid.addEventListener('disconnect', ({ device: t }) => {
-  ae(t);
-});
-document.addEventListener('DOMContentLoaded', async () => {
-  const t = await navigator.hid.getDevices();
-  for (const e of t) await wt(e);
-});
+if (navigator.hid) {
+  navigator.hid.addEventListener('connect', async ({ device: t }) => {
+    wt(t);
+  });
+  navigator.hid.addEventListener('disconnect', ({ device: t }) => {
+    ae(t);
+  });
+  document.addEventListener('DOMContentLoaded', async () => {
+    const t = await navigator.hid.getDevices();
+    for (const e of t) await wt(e);
+  });
+}
 const ue = async () => {
+  if (!navigator.hid) {
+    console.warn('WebHID API is not supported in this browser');
+    return;
+  }
   const t = [
     {
       vendorId: 1406,
