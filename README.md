@@ -1,4 +1,4 @@
-<img src="./dcos/cover.png" width="100%" />
+<img src="./docs/cover.png" width="100%" />
 
 # LeRobot Visualize
 
@@ -10,7 +10,7 @@ Supported Robot & arm:
 
 ## Showcase
 
-<img src="./dcos/screenshot.png" width="100%" />
+<img src="./docs/screenshot.png" width="100%" />
 
 ## Development
 
