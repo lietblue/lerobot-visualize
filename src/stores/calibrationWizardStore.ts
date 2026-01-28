@@ -1,4 +1,3 @@
-import type { JointName } from '@/types/robot'
 import type {
   CalibrationWizardActions,
   CalibrationWizardState,
@@ -6,11 +5,13 @@ import type {
   PendingJointCalibration,
   WizardStep,
 } from '@/types/calibrationWizard'
+import type { JointName } from '@/types/robot'
 
 import { create } from 'zustand'
 
 import { JOINT_CONFIGS } from '@/constants/robot'
 import { NORMAL_JOINTS, SPECIAL_JOINTS } from '@/types/calibrationWizard'
+
 import { useRobotStore } from './robotStore'
 
 // Generate wizard steps

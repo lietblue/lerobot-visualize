@@ -18,19 +18,18 @@
     "nolyfill": "pnpm dlx nolyfill"
   },
   "dependencies": {
-    "@base-ui/react": "^1.1.0",
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.5.0",
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3",
-    "react-resizable-panels": "^2.1.9",
+    "@proj-airi/ui": "^0.8.1",
+    "@tresjs/cientos": "^5.2.5",
+    "@tresjs/core": "^5.3.3",
+    "@vueuse/core": "^14.1.0",
+    "pinia": "^3.0.4",
+    "splitpanes": "^4.0.4",
     "three": "^0.182.0",
     "urdf-loader": "^0.12.6",
-    "zustand": "^5.0.10"
+    "vue": "^3.5.27"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^7.2.0",
-    "@eslint-react/eslint-plugin": "^2.7.2",
     "@iconify-json/lucide": "^1.2.86",
     "@iconify-json/ph": "^1.2.2",
     "@iconify-json/simple-icons": "^1.2.67",
@@ -39,7 +38,7 @@
     "@moeru/eslint-config": "catalog:",
     "@proj-airi/unocss-preset-chromatic": "^1.0.2",
     "@types/node": "^25.0.9",
-    "@types/react": "^19.2.9",
+    "@types/react": "^19.2.10",
     "@types/react-dom": "^19.2.3",
     "@types/three": "^0.182.0",
     "@unocss/eslint-config": "^66.6.0",
@@ -48,11 +47,10 @@
     "@unocss/preset-web-fonts": "^66.6.0",
     "@unocss/reset": "^66.6.0",
     "@vitejs/plugin-react": "^5.1.2",
+    "@vitejs/plugin-vue": "^6.0.3",
     "autoprefixer": "^10.4.23",
     "eslint": "^9.39.2",
     "eslint-plugin-oxlint": "^1.41.0",
-    "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-react-refresh": "^0.4.26",
     "jiti": "^2.6.1",
     "oxlint": "^1.41.0",
     "taze": "^19.9.2",
@@ -64,6 +62,8 @@
     "unocss-preset-scrollbar": "^3.2.0",
     "unplugin-lightningcss": "^0.4.4",
     "vite": "catalog:rolldown-vite",
-    "ws": "^8.19.0"
+    "vue-tsc": "^3.2.4",
+    "ws": "^8.19.0",
+    "zustand": "^5.0.10"
   }
 }

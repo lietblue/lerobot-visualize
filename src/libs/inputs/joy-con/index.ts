@@ -1,1 +1,1 @@
-export { connectJoyCon, connectedJoyCons, JoyConLeft, JoyConRight, GeneralController } from './joycon-webhid'
+export { connectedJoyCons, connectJoyCon, GeneralController, JoyConLeft, JoyConRight } from './joycon-webhid'
