@@ -15,12 +15,12 @@ export const SPECIAL_JOINTS: JointName[] = [
 ]
 
 // Wizard step types
-export type WizardStepType =
-  | 'zero-normal' // Set zero for normal joints
-  | 'minmax-normal' // Auto-track min/max for normal joints
-  | 'direction' // Set direction for all joints
-  | 'special-joints' // Configure wrist_roll and gripper
-  | 'summary' // Review and save
+export type WizardStepType
+  = | 'zero-normal' // Set zero for normal joints
+    | 'minmax-normal' // Auto-track min/max for normal joints
+    | 'direction' // Set direction for all joints
+    | 'special-joints' // Configure wrist_roll and gripper
+    | 'summary' // Review and save
 
 // Individual step definition
 export interface WizardStep {
